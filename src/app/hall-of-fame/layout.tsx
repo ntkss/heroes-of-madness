@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "👑 Hall of Fame",
+  title: "👑💀 Fame or Shame",
   description:
-    "Sanctuary of Legendary Season Champions in Heroes of Madness MLBB Arena. View past season winners grouped by year.",
+    "Sanctuary of Champions & Misfortunes in Heroes of Madness MLBB Arena. View past season winners (Hall of Fame) and record consecutive losing streaks (Hall of Shame).",
   openGraph: {
-    title: "👑 Hall of Fame - Heroes of Madness",
+    title: "👑💀 Fame or Shame - Heroes of Madness",
     description:
-      "Sanctuary of Legendary Season Champions in Heroes of Madness MLBB Arena.",
+      "Sanctuary of Champions & Misfortunes in Heroes of Madness MLBB Arena.",
   },
 };
 

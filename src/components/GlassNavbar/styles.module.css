@@ -55,5 +55,5 @@
 }
 
 .navLabel {
-  @apply text-[7.5px] sm:text-[8px] font-pixel tracking-tighter uppercase transition-colors duration-150 leading-none whitespace-nowrap;
+  @apply text-[6.5px] sm:text-[8px] font-pixel tracking-tighter uppercase transition-colors duration-150 leading-tight text-center;
 }

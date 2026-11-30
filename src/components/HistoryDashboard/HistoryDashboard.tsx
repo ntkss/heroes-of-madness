@@ -13,6 +13,7 @@ import {
   Season,
   getWeightedWinrate,
   getRequiredMinMatches,
+  getAllTimeMinMatches,
   togglePlayerFeedback,
   PlayerFeedback,
   getPlayerReadableSlug,
@@ -870,6 +871,12 @@ export default function HistoryDashboard({
     return modeFilteredMatches.filter((m) => !!m.winner).length;
   }, [modeFilteredMatches]);
 
+  const allTimeFinishedMatchCount = React.useMemo(() => {
+    return matches.filter(
+      (m) => !!m.winner && (m.mode || "TEAM_LANE") === selectedMode,
+    ).length;
+  }, [matches, selectedMode]);
+
   const effectiveMinMatches = React.useMemo(() => {
     if (statsSubTab === "season") {
       return getRequiredMinMatches(
@@ -877,8 +884,16 @@ export default function HistoryDashboard({
         rankConfig.minMatches,
       );
     }
-    return Math.max(rankConfig.minMatches, 10);
-  }, [statsSubTab, seasonFinishedMatchCount, rankConfig.minMatches]);
+    return getAllTimeMinMatches(
+      allTimeFinishedMatchCount,
+      rankConfig.minMatches,
+    );
+  }, [
+    statsSubTab,
+    seasonFinishedMatchCount,
+    allTimeFinishedMatchCount,
+    rankConfig.minMatches,
+  ]);
 
   const getPlayerKey = React.useCallback(
     (nameOrId: string) => {

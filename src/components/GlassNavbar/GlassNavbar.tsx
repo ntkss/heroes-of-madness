@@ -13,7 +13,7 @@ interface NavLinkItem {
 
 const NAV_ITEMS: NavLinkItem[] = [
   { name: "Arena", href: "/", icon: "⚔️" },
-  { name: "Winner", href: "/hall-of-fame", icon: "👑" },
+  { name: "Fame or Shame", href: "/hall-of-fame", icon: "👑" },
   { name: "Seasons", href: "/seasons", icon: "🏆" },
   { name: "Forums", href: "/forums", icon: "💬" },
   { name: "Settings", href: "/settings", icon: "⚙️" },

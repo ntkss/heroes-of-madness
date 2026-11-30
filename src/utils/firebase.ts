@@ -2505,6 +2505,17 @@ export function getRequiredMinMatches(
 }
 
 /**
+ * Calculates minimum matches required to qualify for ALL-TIME leaderboard / podium (20% of all-time matches, no 10-match cap).
+ */
+export function getAllTimeMinMatches(
+  totalAllTimeMatches: number,
+  configuredMinMatches: number = 3,
+): number {
+  const dynamicMin = Math.ceil(totalAllTimeMatches * 0.2);
+  return Math.max(configuredMinMatches, dynamicMin);
+}
+
+/**
  * Calculates a weighted win rate using Laplace smoothing (Bayesian average)
  * to prevent small sample sizes from dominating the rankings.
  * Formula: (Wins + C * prior) / (Total Matches + C) * 100

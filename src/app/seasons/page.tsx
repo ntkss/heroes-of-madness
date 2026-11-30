@@ -22,6 +22,7 @@ import {
   fetchPlayers,
   getWeightedWinrate,
   getRequiredMinMatches,
+  getAllTimeMinMatches,
   getPlayerReadableSlug,
 } from "@/utils/firebase";
 import { isUnderdogComeback } from "@/utils/winrate";
@@ -168,8 +169,11 @@ export default function SeasonsPage() {
 
   const minMatches = useMemo(() => {
     const finishedMatches = seasonMatches.filter((m) => !!m.winner).length;
+    if (isAllSelected) {
+      return getAllTimeMinMatches(finishedMatches, rankConfig?.minMatches ?? 3);
+    }
     return getRequiredMinMatches(finishedMatches, rankConfig?.minMatches ?? 3);
-  }, [seasonMatches, rankConfig?.minMatches]);
+  }, [seasonMatches, isAllSelected, rankConfig?.minMatches]);
 
   const sortedFighterStats = useMemo(() => {
     let baseStats: SeasonPlayerStat[] = [];

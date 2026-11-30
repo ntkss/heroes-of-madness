@@ -25,6 +25,7 @@ import { useAuth } from "@/utils/AuthContext";
 import { normalizeLane } from "@/constants/heroes";
 import { UserProfileWinRateChart } from "@/components/Charts";
 import { useBadgeConfig } from "@/utils/badgeConfig";
+import { computeLosingStreaks } from "@/utils/winrate";
 
 interface PageProps {
   params: Promise<{ alias?: string; id?: string }>;
@@ -433,6 +434,52 @@ export default function PlayerProfilePage({ params }: PageProps) {
     };
   }, [allMatches, player, selectedMode]);
 
+  // Compute consecutive losing streak stats for Hall of Shame display
+  const losingStreakStats = useMemo(() => {
+    if (!player || allMatches.length === 0) {
+      return {
+        modeMaxStreak: 0,
+        modeCurrentStreak: 0,
+        allModesMaxStreak: 0,
+        allModesCurrentStreak: 0,
+        shameRank: null as number | null,
+      };
+    }
+
+    const squad = allPlayers.length > 0 ? allPlayers : [player];
+    const modeStreaks = computeLosingStreaks(allMatches, squad, {
+      mode: selectedMode,
+      seasonId: "all",
+      minStreak: 0,
+    });
+    const allModeStreaks = computeLosingStreaks(allMatches, squad, {
+      mode: "ALL",
+      seasonId: "all",
+      minStreak: 0,
+    });
+
+    const pIdLower = player.id.toLowerCase();
+    const myModeRecord = modeStreaks.find(
+      (r) => r.player.id.toLowerCase() === pIdLower,
+    );
+    const myAllRecord = allModeStreaks.find(
+      (r) => r.player.id.toLowerCase() === pIdLower,
+    );
+
+    const qualifiedAll = allModeStreaks.filter((r) => r.maxStreak >= 2);
+    const rankIdx = qualifiedAll.findIndex(
+      (r) => r.player.id.toLowerCase() === pIdLower,
+    );
+
+    return {
+      modeMaxStreak: myModeRecord?.maxStreak || 0,
+      modeCurrentStreak: myModeRecord?.currentStreak || 0,
+      allModesMaxStreak: myAllRecord?.maxStreak || 0,
+      allModesCurrentStreak: myAllRecord?.currentStreak || 0,
+      shameRank: rankIdx !== -1 ? rankIdx + 1 : null,
+    };
+  }, [player, allPlayers, allMatches, selectedMode]);
+
   const formatDate = (timestamp: number) => {
     const d = new Date(timestamp);
     return d.toLocaleDateString("en-US", {
@@ -665,21 +712,6 @@ export default function PlayerProfilePage({ params }: PageProps) {
                 : "🎮 FIGHTER INFORMATION DOSSIER"}
             </p>
           </div>
-
-          <div className="flex items-center gap-3">
-            {isChampion && (
-              <Link
-                href="/hall-of-fame"
-                className="border-2 border-amber-500 bg-amber-500/20 text-amber-300 hover:bg-amber-500 hover:text-black px-3 py-1.5 font-pixel text-[9px] cursor-pointer transition-all duration-200 uppercase tracking-wide select-none shadow-[0_0_12px_rgba(255,210,0,0.5)]"
-              >
-                🏆 HALL OF FAME ▶
-              </Link>
-            )}
-
-            <Link href="/" className={styles.backBtn}>
-              ✕ BACK TO ARENA
-            </Link>
-          </div>
         </header>
 
         <main className={styles.main}>
@@ -773,6 +805,17 @@ export default function PlayerProfilePage({ params }: PageProps) {
                             {underdogMvpSeasonCount}
                           </span>
                         </div>
+                      )}
+                      {losingStreakStats.shameRank === 1 && (
+                        <Link
+                          href="/hall-of-fame?tab=shame"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-rose-700 via-red-600 to-rose-900 text-white font-sans text-[10px] font-bold rounded border border-rose-400 shadow-[0_0_10px_rgba(239,68,68,0.6)] hover:brightness-110 transition-all"
+                        >
+                          <span>
+                            💀 HALL OF SHAME #1 (แพ้ติด{" "}
+                            {losingStreakStats.allModesMaxStreak} ตา)
+                          </span>
+                        </Link>
                       )}
                     </div>
                     <p
@@ -919,6 +962,52 @@ export default function PlayerProfilePage({ params }: PageProps) {
                       <span className="text-[7.5px] text-slate-400 block uppercase font-mono">
                         EFFECTIVE MVP BONUS
                       </span>
+                    </div>
+                  </div>
+
+                  {/* Hall of Shame Consecutive Losing Streak Box */}
+                  <div className="col-span-2 sm:col-span-4 bg-gradient-to-r from-rose-950/70 via-red-950/50 to-slate-950/80 border border-rose-600/70 p-2.5 flex items-center justify-between rounded shadow-[0_0_12px_rgba(239,68,68,0.25)] mt-1">
+                    <div className="flex items-center gap-2.5">
+                      <span
+                        className={`text-xl sm:text-2xl ${
+                          losingStreakStats.modeCurrentStreak >= 2
+                            ? "animate-pulse"
+                            : ""
+                        }`}
+                      >
+                        💀
+                      </span>
+                      <div>
+                        <span className="font-sans text-xs sm:text-sm text-rose-400 block font-bold tracking-wide">
+                          สถิติแพ้ต่อเนื่อง (LOSING STREAK)
+                        </span>
+                        <span className="text-[11px] font-sans text-rose-200/90 block">
+                          {losingStreakStats.modeCurrentStreak >= 2
+                            ? `⚡ กำลังแพ้ติด ${losingStreakStats.modeCurrentStreak} ตา`
+                            : losingStreakStats.modeCurrentStreak === 1
+                              ? "ล่าสุดเพิ่งแพ้ 1 ตา"
+                              : losingStreakStats.modeMaxStreak >= 2
+                                ? "ปลดล็อกคำสาปแล้ว (ไม่มีแพ้ต่อเนื่อง)"
+                                : "ยังไม่เคยแพ้ติดกัน 2 ตาขึ้นไป"}
+                          {losingStreakStats.allModesMaxStreak > 0 &&
+                            losingStreakStats.allModesMaxStreak !==
+                              losingStreakStats.modeMaxStreak &&
+                            ` • รวมทุกโหมดสูงสุด ${losingStreakStats.allModesMaxStreak} ตา`}
+                          {losingStreakStats.shameRank !== null &&
+                            ` • อันดับ #${losingStreakStats.shameRank} Hall of Shame`}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0 ml-2">
+                      <span className="font-sans text-base sm:text-lg font-black text-rose-400">
+                        {losingStreakStats.modeMaxStreak} ตา
+                      </span>
+                      <Link
+                        href="/hall-of-fame?tab=shame"
+                        className="text-[10px] font-sans font-bold text-rose-300/80 hover:text-white block transition-colors"
+                      >
+                        ดู Hall of Shame ▶
+                      </Link>
                     </div>
                   </div>
                 </div>

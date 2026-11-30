@@ -397,10 +397,6 @@ export default function SettingsPage() {
               RANK SYSTEM RULEBOOK SETTINGS
             </p>
           </div>
-
-          <Link href="/" className={styles.backBtn}>
-            ✕ BACK TO ARENA
-          </Link>
         </header>
 
         {/* Settings Control Panel Form Container */}

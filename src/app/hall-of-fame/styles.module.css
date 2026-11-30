@@ -1,13 +1,66 @@
 @reference "../globals.css";
 
+.pageWrapper {
+  @apply flex-grow flex flex-col min-h-screen text-slate-100 font-sans;
+}
+
+.topHeader {
+  @apply border-b-4 border-neon-red bg-slate-950 py-4 px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-4 relative;
+}
+
+.topHeaderBorderLine {
+  @apply absolute bottom-0 left-0 w-full h-[3px] bg-gradient-to-r from-neon-blue via-neon-yellow to-neon-red;
+}
+
+.topHeaderTitleContainer {
+  @apply flex flex-col items-center md:items-start text-center md:text-left select-none;
+}
+
+.topHeaderTitle {
+  @apply text-4xl md:text-5xl font-black italic tracking-tighter leading-none text-transparent bg-clip-text bg-gradient-to-r from-neon-blue via-neon-yellow to-neon-red;
+}
+
+.topHeaderSubtitle {
+  @apply text-xs font-sans font-bold text-neon-yellow tracking-wide mt-1.5;
+  text-shadow:
+    0 0 8px var(--color-neon-yellow),
+    0 0 15px rgba(255, 210, 0, 0.4);
+}
+
 .container {
-  @apply max-w-6xl mx-auto w-full p-2 sm:p-4 md:p-8 flex flex-col gap-4 sm:gap-6;
+  @apply max-w-6xl mx-auto w-full p-2 sm:p-4 md:p-8 flex-grow flex flex-col gap-4 sm:gap-6;
 }
 
 .backLink {
-  @apply inline-flex items-center gap-1.5 text-xs font-pixel text-slate-400 hover:text-neon-yellow transition-colors cursor-pointer select-none border border-slate-800 bg-slate-900/60 px-3 py-1.5 self-start;
+  @apply inline-flex items-center gap-1.5 text-xs font-sans font-bold text-slate-300 hover:text-neon-yellow transition-colors cursor-pointer select-none border border-slate-800 bg-slate-900/60 px-3 py-1.5 self-start;
 }
 
+/* ============================================================ */
+/* DUAL TAB SWITCHER (FAME OR SHAME)                            */
+/* ============================================================ */
+.tabSwitchContainer {
+  @apply flex items-center justify-center gap-2 p-1.5 bg-black/85 border-2 border-slate-800 shadow-[0_0_24px_rgba(0,0,0,0.9)] self-center w-full max-w-md my-1;
+}
+
+.tabBtn {
+  @apply flex-1 flex items-center justify-center gap-2 py-2 px-3 font-pixel text-xs transition-all uppercase cursor-pointer select-none tracking-wider border rounded-none;
+}
+
+.tabBtnFameActive {
+  @apply bg-amber-500 text-black border-neon-yellow font-extrabold shadow-[0_0_20px_rgba(245,158,11,0.6)];
+}
+
+.tabBtnShameActive {
+  @apply bg-rose-600 text-white border-red-500 font-extrabold shadow-[0_0_20px_rgba(239,68,68,0.7)];
+}
+
+.tabBtnInactive {
+  @apply bg-transparent text-slate-500 border-transparent hover:text-slate-300 hover:bg-slate-900/60;
+}
+
+/* ============================================================ */
+/* HALL OF FAME HEADER & SECTIONS (GOLDEN THEME)                */
+/* ============================================================ */
 .header {
   @apply border-b-4 border-amber-500/80 bg-slate-950/90 p-4 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 relative overflow-hidden shadow-[0_0_30px_rgba(245,158,11,0.2)];
 }
@@ -21,7 +74,7 @@
 }
 
 .subtitle {
-  @apply text-[10px] font-pixel text-amber-400 tracking-widest mt-1 uppercase [text-shadow:0_0_10px_rgba(255,210,0,0.6)];
+  @apply text-xs sm:text-sm font-sans font-bold text-amber-400 tracking-wide mt-1 [text-shadow:0_0_10px_rgba(255,210,0,0.6)];
 }
 
 .yearSection {
@@ -33,7 +86,7 @@
 }
 
 .yearTitle {
-  @apply text-xl font-pixel text-[#ffd200] flex items-center gap-2 tracking-wider [text-shadow:0_0_10px_rgba(255,210,0,0.6)];
+  @apply text-xl font-sans font-bold text-[#ffd200] flex items-center gap-2 tracking-wide [text-shadow:0_0_10px_rgba(255,210,0,0.6)];
 }
 
 .cardsTrack {
@@ -48,7 +101,8 @@
   @apply absolute inset-0 w-full h-full object-cover transition-transform duration-500;
 }
 
-.fameCard:hover .cardAvatarImage {
+.fameCard:hover .cardAvatarImage,
+.shameCard:hover .cardAvatarImage {
   @apply scale-110;
 }
 
@@ -61,11 +115,11 @@
 }
 
 .yearBadge {
-  @apply bg-black/80 border border-amber-500/70 text-amber-300 px-2.5 py-1 uppercase tracking-wider backdrop-blur-sm shadow-md;
+  @apply bg-black/80 border border-amber-500/70 text-amber-300 px-2.5 py-1 uppercase tracking-wider backdrop-blur-sm shadow-md font-sans font-bold text-[11px];
 }
 
 .seasonBadge {
-  @apply bg-neon-yellow text-black font-extrabold px-2.5 py-1 uppercase tracking-wider shadow-[0_0_12px_rgba(255,210,0,0.8)] border border-white;
+  @apply bg-neon-yellow text-black font-extrabold px-2.5 py-1 uppercase tracking-wider shadow-[0_0_12px_rgba(255,210,0,0.8)] border border-white font-sans text-[11px];
 }
 
 .crownBadge {
@@ -85,5 +139,120 @@
 }
 
 .championTitle {
-  @apply text-[9px] font-pixel text-amber-300 tracking-widest uppercase text-center [text-shadow:0_0_8px_rgba(255,210,0,0.8)] bg-black/80 px-2.5 py-1 border border-amber-500/50 backdrop-blur-sm;
+  @apply text-xs font-sans font-bold text-amber-300 tracking-wide text-center [text-shadow:0_0_8px_rgba(255,210,0,0.8)] bg-black/80 px-2.5 py-1 border border-amber-500/50 backdrop-blur-sm;
+}
+
+/* ============================================================ */
+/* HALL OF SHAME (CRIMSON/RED THEME)                            */
+/* ============================================================ */
+.shameHeader {
+  @apply border-b-4 border-rose-600/80 bg-slate-950/90 p-4 sm:p-6 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 relative overflow-hidden shadow-[0_0_30px_rgba(239,68,68,0.25)];
+}
+
+.shameHeaderGlowLine {
+  @apply absolute bottom-0 left-0 w-full h-[3px] bg-gradient-to-r from-rose-600 via-red-500 to-rose-600;
+}
+
+.shameTitle {
+  @apply text-3xl md:text-5xl font-black italic tracking-tighter text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-rose-500 to-red-600 uppercase flex items-center gap-3 drop-shadow-[0_2px_10px_rgba(239,68,68,0.6)];
+}
+
+.shameSubtitle {
+  @apply text-xs sm:text-sm font-sans font-bold text-rose-400 tracking-wide mt-1 [text-shadow:0_0_10px_rgba(239,68,68,0.7)];
+}
+
+.shameControlsBar {
+  @apply flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 bg-slate-950/80 border border-slate-800 p-2.5 sm:p-3;
+}
+
+.filterLabel {
+  @apply text-xs font-sans font-bold text-slate-400 tracking-wide mr-1;
+}
+
+.shameFilterBtn {
+  @apply text-xs font-sans font-bold px-3 py-1.5 transition-all cursor-pointer select-none border rounded-none;
+}
+
+.shameFilterBtnActive {
+  @apply bg-rose-950/90 border-rose-500 text-rose-300 shadow-[0_0_12px_rgba(244,63,94,0.4)];
+}
+
+.shameFilterBtnInactive {
+  @apply bg-slate-900 border-slate-800 text-slate-500 hover:text-slate-300 hover:border-slate-700;
+}
+
+.shameSelect {
+  @apply bg-slate-900 border border-slate-800 text-slate-300 text-xs font-sans font-bold px-2.5 py-1.5 outline-none cursor-pointer hover:border-slate-700 focus:border-rose-500 transition-colors;
+}
+
+.shameSummaryBanner {
+  @apply flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 bg-rose-950/30 border border-rose-900/40 p-2.5 sm:px-4;
+}
+
+.shameSection {
+  @apply flex flex-col gap-4 border border-rose-950/50 bg-slate-950/60 p-3 sm:p-6 relative shadow-[0_0_20px_rgba(0,0,0,0.6)];
+}
+
+.shameGrid {
+  @apply flex flex-row overflow-x-auto gap-6 py-6 scrollbar-none items-center;
+}
+
+.shameCard {
+  @apply relative w-64 h-96 md:w-72 md:h-[420px] border-4 border-rose-900/80 bg-slate-950 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:border-rose-500 hover:scale-105 hover:shadow-[0_0_35px_rgba(239,68,68,0.7)] shrink-0 select-none cursor-pointer rounded-none;
+}
+
+.shameCardTop1 {
+  @apply border-red-500 shadow-[0_0_30px_rgba(239,68,68,0.5)] ring-2 ring-red-500/50;
+}
+
+.shameOverlayGradient {
+  @apply absolute inset-0 bg-gradient-to-t from-black via-black/55 to-transparent z-10 flex flex-col justify-between p-4 pointer-events-none;
+}
+
+.skullBadge {
+  @apply absolute top-3 left-1/2 -translate-x-1/2 z-30 text-3xl drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)] animate-pulse;
+}
+
+.skullBadgeTop1 {
+  @apply text-4xl animate-bounce;
+}
+
+.shameRankBadge {
+  @apply bg-black/80 border border-rose-500/70 text-rose-300 px-2.5 py-1 tracking-wide backdrop-blur-sm shadow-md font-sans font-bold text-[11px];
+}
+
+.shameRankBadgeTop1 {
+  @apply bg-red-600 text-white font-extrabold border-white shadow-[0_0_12px_rgba(239,68,68,0.8)];
+}
+
+.shameStreakBadge {
+  @apply bg-rose-600 text-white font-extrabold px-2.5 py-1 tracking-wide shadow-[0_0_12px_rgba(239,68,68,0.8)] border border-rose-400 font-sans text-[11px];
+}
+
+.activeCurseBadge {
+  @apply absolute top-14 left-1/2 -translate-x-1/2 z-30 bg-red-950/95 border border-red-600 text-red-300 text-[10px] font-sans font-bold px-2.5 py-0.5 tracking-wide animate-pulse shadow-md whitespace-nowrap;
+}
+
+.shameCardFooter {
+  @apply z-20 flex flex-col items-center text-center mt-auto pt-16 pb-2 px-2;
+}
+
+.shamePlayerName {
+  @apply text-2xl md:text-3xl font-black text-rose-400 tracking-tight uppercase text-center drop-shadow-[0_3px_10px_rgba(0,0,0,0.9)] transition-colors leading-none mb-1.5 font-pixel [text-shadow:0_0_12px_rgba(239,68,68,0.8)];
+}
+
+.shameCard:hover .shamePlayerName {
+  @apply text-white;
+}
+
+.shameTitleBadge {
+  @apply text-xs font-sans font-bold text-rose-300 tracking-wide text-center [text-shadow:0_0_8px_rgba(239,68,68,0.8)] bg-black/85 px-2.5 py-1 border border-rose-600/50 backdrop-blur-sm mb-1;
+}
+
+.shameSubStats {
+  @apply text-[11px] font-sans font-medium text-slate-300 tracking-wide text-center flex items-center gap-1.5 mt-0.5 bg-black/75 px-2.5 py-0.5 border border-slate-800;
+}
+
+.thaiPlayerName {
+  @apply font-sans font-bold tracking-normal;
 }

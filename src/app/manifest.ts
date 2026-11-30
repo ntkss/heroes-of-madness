@@ -56,9 +56,9 @@ export default function manifest(): MetadataRoute.Manifest {
         icons: [{ src: "/icon-192.png", sizes: "192x192" }],
       },
       {
-        name: "หอเกียรติยศ (Hall of Fame)",
-        short_name: "Hall of Fame",
-        description: "ทำเนียบแชมป์และสถิติไร้พ่าย",
+        name: "เกียรติยศและอัปยศ (Fame or Shame)",
+        short_name: "Fame or Shame",
+        description: "ทำเนียบแชมป์และสถิติแพ้ติดต่อกัน (Hall of Fame & Shame)",
         url: "/hall-of-fame",
         icons: [{ src: "/icon-192.png", sizes: "192x192" }],
       },

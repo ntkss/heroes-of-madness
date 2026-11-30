@@ -1,7 +1,14 @@
 "use client";
 
-import React, { useState, useEffect, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useCallback,
+  useMemo,
+  Suspense,
+} from "react";
 import Link from "next/link";
+import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import CRTOverlay from "@/components/CRTOverlay";
 import DebugBar from "@/components/DebugBar";
 import styles from "./styles.module.css";
@@ -9,11 +16,15 @@ import {
   Season,
   DbPlayer,
   SeasonPlayerStat,
+  Match,
+  MatchMode,
   fetchSeasons,
   fetchPlayers,
   fetchSeasonConfig,
+  fetchAllMatches,
   getPlayerReadableSlug,
 } from "@/utils/firebase";
+import { computeLosingStreaks } from "@/utils/winrate";
 
 interface FameCardData {
   year: number;
@@ -31,25 +42,63 @@ interface FameCardData {
   isCurrentSeason?: boolean;
 }
 
-export default function HallOfFamePage() {
+function HallOfFameContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const activeTab: "fame" | "shame" =
+    searchParams.get("tab") === "shame" ? "shame" : "fame";
+
+  const handleSwitchTab = useCallback(
+    (tab: "fame" | "shame") => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (tab === "shame") {
+        params.set("tab", "shame");
+      } else {
+        params.delete("tab");
+      }
+      const query = params.toString();
+      router.replace(query ? `${pathname}?${query}` : pathname, {
+        scroll: false,
+      });
+    },
+    [searchParams, router, pathname],
+  );
+
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [players, setPlayers] = useState<DbPlayer[]>([]);
+  const [matches, setMatches] = useState<Match[]>([]);
   const [activeSeasonId, setActiveSeasonId] = useState<number>(3);
   const [loading, setLoading] = useState(true);
 
+  // Hall of Shame filter states
+  const [shameSortBy, setShameSortBy] = useState<"longest" | "current">(
+    "longest",
+  );
+  const [shameModeFilter, setShameModeFilter] = useState<MatchMode | "ALL">(
+    "ALL",
+  );
+  const [shameSeasonFilter, setShameSeasonFilter] = useState<number | "all">(
+    "all",
+  );
+
   const loadData = useCallback(async () => {
     try {
-      const [archiveSeasons, playerList, seasonCfg] = await Promise.all([
-        fetchSeasons(),
-        fetchPlayers(),
-        fetchSeasonConfig(),
-      ]);
+      const [archiveSeasons, playerList, seasonCfg, matchLogs] =
+        await Promise.all([
+          fetchSeasons(),
+          fetchPlayers(),
+          fetchSeasonConfig(),
+          fetchAllMatches(),
+        ]);
 
       setSeasons(archiveSeasons);
       setPlayers(playerList);
       setActiveSeasonId(seasonCfg.activeSeasonId);
+      setMatches(matchLogs);
     } catch (err) {
-      console.error("Failed to load Hall of Fame data:", err);
+      console.error("Failed to load Fame or Shame data:", err);
     } finally {
       setLoading(false);
     }
@@ -59,19 +108,22 @@ export default function HallOfFamePage() {
     let isMounted = true;
     const initData = async () => {
       try {
-        const [archiveSeasons, playerList, seasonCfg] = await Promise.all([
-          fetchSeasons(),
-          fetchPlayers(),
-          fetchSeasonConfig(),
-        ]);
+        const [archiveSeasons, playerList, seasonCfg, matchLogs] =
+          await Promise.all([
+            fetchSeasons(),
+            fetchPlayers(),
+            fetchSeasonConfig(),
+            fetchAllMatches(),
+          ]);
 
         if (isMounted) {
           setSeasons(archiveSeasons);
           setPlayers(playerList);
           setActiveSeasonId(seasonCfg.activeSeasonId);
+          setMatches(matchLogs);
         }
       } catch (err) {
-        console.error("Failed to load Hall of Fame data:", err);
+        console.error("Failed to load Fame or Shame data:", err);
       } finally {
         if (isMounted) setLoading(false);
       }
@@ -81,6 +133,24 @@ export default function HallOfFamePage() {
       isMounted = false;
     };
   }, []);
+
+  // Listen to hash changes for legacy hash tab selection (#shame or #fame)
+  useEffect(() => {
+    if (window.location.hash === "#shame") {
+      handleSwitchTab("shame");
+    }
+    const handleHashChange = () => {
+      if (window.location.hash === "#shame") {
+        handleSwitchTab("shame");
+      } else if (window.location.hash === "#fame") {
+        handleSwitchTab("fame");
+      }
+    };
+    window.addEventListener("hashchange", handleHashChange);
+    return () => {
+      window.removeEventListener("hashchange", handleHashChange);
+    };
+  }, [handleSwitchTab]);
 
   // Focus and visibility revalidation
   useEffect(() => {
@@ -104,7 +174,7 @@ export default function HallOfFamePage() {
   }, [loadData]);
 
   // Compute Hall of Fame cards grouped by Year
-  const yearGroupedCards = React.useMemo(() => {
+  const yearGroupedCards = useMemo(() => {
     const fameCards: FameCardData[] = [];
 
     // Helper to get player info by name, ID, or alias
@@ -202,117 +272,424 @@ export default function HallOfFamePage() {
     .map(Number)
     .sort((a, b) => b - a);
 
+  // Compute Hall of Shame losing streak records
+  const shameRecords = useMemo(() => {
+    return computeLosingStreaks(matches, players, {
+      mode: shameModeFilter,
+      seasonId: shameSeasonFilter,
+      sortBy: shameSortBy,
+      minStreak: 2,
+    });
+  }, [matches, players, shameModeFilter, shameSeasonFilter, shameSortBy]);
+
+  // Available season options for Hall of Shame filter
+  const seasonFilterOptions = useMemo(() => {
+    const list: { id: number; label: string }[] = [];
+    const seen = new Set<number>();
+
+    seasons.forEach((s) => {
+      if (!seen.has(s.id)) {
+        seen.add(s.id);
+        list.push({ id: s.id, label: s.name || `Season ${s.id}` });
+      }
+    });
+
+    // Also include active season if not yet archived
+    if (!seen.has(activeSeasonId)) {
+      list.push({
+        id: activeSeasonId,
+        label: `ซีซั่น ${activeSeasonId} (ปัจจุบัน)`,
+      });
+    }
+
+    return list.sort((a, b) => b.id - a.id);
+  }, [seasons, activeSeasonId]);
+
   return (
     <>
-      {/* Top-Left Floating Season Ribbon Badge */}
-      <div className="fixed top-0 left-0 z-[100] flex items-center gap-1.5 bg-[#ffd200] border-r-2 border-b-2 border-white text-black font-pixel text-[10px] font-bold px-3.5 py-1 uppercase tracking-wider shadow-[0_4px_20px_rgba(255,210,0,0.6)] rounded-br-sm select-none">
-        <span className="text-xs">🏆</span>
-        <span>SEASON {activeSeasonId}</span>
-      </div>
-
       <CRTOverlay>
-        <div className={styles.container}>
-          {/* Navigation Breadcrumbs */}
-          <div className="flex items-center justify-between">
-            <Link href="/" className={styles.backLink}>
-              ◀ BACK TO ARENA
-            </Link>
+        <div className={styles.pageWrapper}>
+          {/* Esports Header (matching /seasons, /settings, /players) */}
+          <header className={styles.topHeader}>
+            <div className={styles.topHeaderBorderLine} />
 
-            <Link href="/seasons" className={styles.backLink}>
-              🏆 SEASONS ARCHIVE ▶
-            </Link>
-          </div>
-
-          {/* Header Banner */}
-          <header className={styles.header}>
-            <div className={styles.headerGlowLine} />
-            <div className="flex flex-col items-center md:items-start text-center md:text-left select-none">
-              <h1 className={styles.title}>
-                <span>👑</span> HALL OF FAME
-              </h1>
-              <p className={styles.subtitle}>
-                VICTORY SANCTUARY • LEGENDARY CHAMPIONS BY YEAR
+            <div className={styles.topHeaderTitleContainer}>
+              <h1 className={styles.topHeaderTitle}>HEROES OF MADNESS</h1>
+              <p className={styles.topHeaderSubtitle}>
+                {activeTab === "fame"
+                  ? "👑 HALL OF FAME • ทำเนียบแชมป์ประจำปี"
+                  : "💀 HALL OF SHAME • สถิติแพ้ติดต่อกันสูงสุด"}
               </p>
             </div>
           </header>
 
-          {/* Content Section */}
-          {loading ? (
-            <div className="text-center font-pixel text-xs text-amber-400 py-24 animate-pulse select-none">
-              LOADING HALL OF FAME RECORDS...
+          <main className={styles.container}>
+            {/* Arcade Dual Tab Switcher (Fame or Shame) */}
+            <div className={styles.tabSwitchContainer}>
+              <button
+                type="button"
+                onClick={() => handleSwitchTab("fame")}
+                className={`${styles.tabBtn} ${
+                  activeTab === "fame"
+                    ? styles.tabBtnFameActive
+                    : styles.tabBtnInactive
+                }`}
+              >
+                <span>👑</span>
+                <span>HALL OF FAME</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchTab("shame")}
+                className={`${styles.tabBtn} ${
+                  activeTab === "shame"
+                    ? styles.tabBtnShameActive
+                    : styles.tabBtnInactive
+                }`}
+              >
+                <span>💀</span>
+                <span>HALL OF SHAME</span>
+              </button>
             </div>
-          ) : years.length === 0 ? (
-            <div className="text-center text-slate-500 font-pixel text-[11px] border border-dashed border-amber-500/30 py-20 uppercase bg-slate-950/60">
-              NO CHAMPIONS RECORDED YET. BATTLE IN ARENA TO CLAIM THE CROWN!
-            </div>
-          ) : (
-            <div className="flex flex-col gap-8">
-              {years.map((year) => (
-                <div key={year} className={styles.yearSection}>
-                  {/* Year Header */}
-                  <div className={styles.yearHeader}>
-                    <h2 className={styles.yearTitle}>
-                      <span>✨</span> YEAR {year}
-                    </h2>
-                    <span className="text-[10px] font-mono text-amber-400/70 uppercase">
-                      {yearGroupedCards[year].length} CHAMPION
-                      {yearGroupedCards[year].length > 1 ? "S" : ""}
-                    </span>
+
+            {/* Header Banner - Dynamic based on activeTab */}
+            {activeTab === "fame" ? (
+              <header className={styles.header}>
+                <div className={styles.headerGlowLine} />
+                <div className="flex flex-col items-center md:items-start text-center md:text-left select-none">
+                  <h1 className={styles.title}>
+                    <span>👑</span> HALL OF FAME
+                  </h1>
+                  <p className={styles.subtitle}>
+                    หอเกียรติยศ • ทำเนียบแชมป์ประจำปี
+                  </p>
+                </div>
+              </header>
+            ) : (
+              <header className={styles.shameHeader}>
+                <div className={styles.shameHeaderGlowLine} />
+                <div className="flex flex-col items-center md:items-start text-center md:text-left select-none">
+                  <h1 className={styles.shameTitle}>
+                    <span>💀</span> HALL OF SHAME
+                  </h1>
+                  <p className={styles.shameSubtitle}>
+                    หอแห่งความอัปยศ • สถิติแพ้ติดต่อกันสูงสุด
+                  </p>
+                </div>
+              </header>
+            )}
+
+            {/* Loading Indicator */}
+            {loading ? (
+              <div
+                className={`text-center font-sans font-bold text-sm py-24 animate-pulse select-none ${
+                  activeTab === "fame" ? "text-amber-400" : "text-rose-500"
+                }`}
+              >
+                {activeTab === "fame"
+                  ? "กำลังโหลดทำเนียบแชมป์..."
+                  : "กำลังคำนวณสถิติแพ้ติดต่อกัน..."}
+              </div>
+            ) : activeTab === "fame" ? (
+              /* ============================================================ */
+              /* TAB 1: HALL OF FAME (Champions by Year)                     */
+              /* ============================================================ */
+              years.length === 0 ? (
+                <div className="text-center text-slate-400 font-sans font-bold text-sm border border-dashed border-amber-500/30 py-20 bg-slate-950/60">
+                  ยังไม่มีข้อมูลแชมป์ • ไปลุยในสนามรบเพื่อคว้ามงกุฎเลย!
+                </div>
+              ) : (
+                <div className="flex flex-col gap-8">
+                  {years.map((year) => (
+                    <div key={year} className={styles.yearSection}>
+                      {/* Year Header */}
+                      <div className={styles.yearHeader}>
+                        <h2 className={styles.yearTitle}>
+                          <span>✨</span> ปี {year}
+                        </h2>
+                        <span className="text-xs font-sans font-bold text-amber-400/80">
+                          {yearGroupedCards[year].length} แชมป์
+                        </span>
+                      </div>
+
+                      {/* Horizontal Scrollable Fame Cards Track */}
+                      <div className={styles.cardsTrack}>
+                        {yearGroupedCards[year].map((card) => (
+                          <Link
+                            key={card.seasonId}
+                            href={`/players/${getPlayerReadableSlug({
+                              id: card.championId,
+                              name: card.championName,
+                              alias: card.championAlias,
+                            })}`}
+                            className={styles.fameCard}
+                          >
+                            {/* Full Card Background Avatar Image */}
+                            <img
+                              src={card.championAvatar}
+                              alt={card.championName}
+                              className={styles.cardAvatarImage}
+                            />
+
+                            {/* Gradient Overlay for Readability */}
+                            <div className={styles.overlayGradient} />
+
+                            {/* Crown Badge */}
+                            <div className={styles.crownBadge}>👑</div>
+
+                            {/* Card Header Badges */}
+                            <div className={styles.fameCardHeader}>
+                              <span className={styles.yearBadge}>
+                                {card.year}
+                              </span>
+                              <span className={styles.seasonBadge}>
+                                {card.seasonName}
+                              </span>
+                            </div>
+
+                            {/* Bottom Footer Overlay */}
+                            <div className={styles.cardFooter}>
+                              <h3
+                                className={`${styles.playerName} ${
+                                  /[\u0E00-\u0E7F]/.test(card.championName)
+                                    ? styles.thaiPlayerName
+                                    : ""
+                                }`}
+                              >
+                                {card.championName}
+                              </h3>
+                              <p className={styles.championTitle}>
+                                🏆 แชมป์ซีซั่น
+                              </p>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : (
+              /* ============================================================ */
+              /* TAB 2: HALL OF SHAME (Consecutive Losses Ranking)            */
+              /* ============================================================ */
+              <div className="flex flex-col gap-6">
+                {/* Controls Toolbar: Streak Sort & Mode/Season Filters */}
+                <div className={styles.shameControlsBar}>
+                  {/* Streak Sort Switcher */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className={styles.filterLabel}>จัดเรียง:</span>
+                    <button
+                      type="button"
+                      onClick={() => setShameSortBy("longest")}
+                      className={`${styles.shameFilterBtn} ${
+                        shameSortBy === "longest"
+                          ? styles.shameFilterBtnActive
+                          : styles.shameFilterBtnInactive
+                      }`}
+                    >
+                      🔥 แพ้ติดกันสูงสุด
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShameSortBy("current")}
+                      className={`${styles.shameFilterBtn} ${
+                        shameSortBy === "current"
+                          ? styles.shameFilterBtnActive
+                          : styles.shameFilterBtnInactive
+                      }`}
+                    >
+                      ⚡ แพ้ติดกันล่าสุด
+                    </button>
                   </div>
 
-                  {/* Horizontal Scrollable Fame Cards Track */}
-                  <div className={styles.cardsTrack}>
-                    {yearGroupedCards[year].map((card) => (
-                      <Link
-                        key={card.seasonId}
-                        href={`/players/${getPlayerReadableSlug({
-                          id: card.championId,
-                          name: card.championName,
-                          alias: card.championAlias,
-                        })}`}
-                        className={styles.fameCard}
-                      >
-                        {/* Full Card Background Avatar Image */}
-                        <img
-                          src={card.championAvatar}
-                          alt={card.championName}
-                          className={styles.cardAvatarImage}
-                        />
+                  {/* Scope Filters: Mode and Season */}
+                  <div className="flex items-center gap-2 flex-wrap ml-auto">
+                    {/* Game Mode Filter */}
+                    <select
+                      value={shameModeFilter}
+                      onChange={(e) =>
+                        setShameModeFilter(e.target.value as MatchMode | "ALL")
+                      }
+                      className={styles.shameSelect}
+                      title="กรองตามโหมดเกม"
+                    >
+                      <option value="ALL">🎮 ทุกโหมด</option>
+                      <option value="TEAM_LANE">⚔️ สุ่มทีม</option>
+                      <option value="HERO_ROV">🔥 สุ่มฮีโร่ - ROV</option>
+                      <option value="HERO_MLBB">⚡ สุ่มฮีโร่ - MLBB</option>
+                    </select>
 
-                        {/* Gradient Overlay for Readability */}
-                        <div className={styles.overlayGradient} />
-
-                        {/* Crown Badge */}
-                        <div className={styles.crownBadge}>👑</div>
-
-                        {/* Card Header Badges */}
-                        <div className={styles.fameCardHeader}>
-                          <span className={styles.yearBadge}>{card.year}</span>
-                          <span className={styles.seasonBadge}>
-                            {card.seasonName}
-                          </span>
-                        </div>
-
-                        {/* Bottom Footer Overlay */}
-                        <div className={styles.cardFooter}>
-                          <h3 className={styles.playerName}>
-                            {card.championName}
-                          </h3>
-                          <p className={styles.championTitle}>
-                            🏆 SEASON CHAMPION
-                          </p>
-                        </div>
-                      </Link>
-                    ))}
+                    {/* Season Filter */}
+                    <select
+                      value={String(shameSeasonFilter)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setShameSeasonFilter(
+                          val === "all" ? "all" : Number(val),
+                        );
+                      }}
+                      className={styles.shameSelect}
+                      title="กรองตามซีซั่น"
+                    >
+                      <option value="all">🌐 ทุกซีซั่น</option>
+                      {seasonFilterOptions.map((s) => (
+                        <option key={s.id} value={String(s.id)}>
+                          🏆 {s.label}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
-              ))}
-            </div>
-          )}
+
+                {/* Summary Stats Banner */}
+                <div className={styles.shameSummaryBanner}>
+                  <span className="text-rose-400 font-sans font-bold text-xs flex items-center gap-2">
+                    <span>💀</span>
+                    <span>
+                      พบ {shameRecords.length} คนที่แพ้ติดต่อกัน
+                      (เรียงจากแพ้เยอะสุด)
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-sans text-slate-400">
+                    {shameSortBy === "longest"
+                      ? "สถิติแพ้รวดสูงสุด"
+                      : "กำลังแพ้รวด ณ ปัจจุบัน"}
+                  </span>
+                </div>
+
+                {shameRecords.length === 0 ? (
+                  <div className="text-center text-slate-400 font-sans font-bold text-sm border border-dashed border-rose-900/40 py-20 bg-slate-950/60">
+                    ✨ ยังไม่มีใครแพ้ติดต่อกันในหมวดหมู่นี้!
+                  </div>
+                ) : (
+                  <div className={styles.shameSection}>
+                    {/* Cards Track (Ranked from worst loss streak descending) */}
+                    <div className={styles.shameGrid}>
+                      {shameRecords.map((record, index) => {
+                        const rank = index + 1;
+                        const displayStreak =
+                          shameSortBy === "current"
+                            ? record.currentStreak
+                            : record.maxStreak;
+
+                        // Badge styling and shame title based on rank
+                        const isTop1 = rank === 1;
+                        const shameRankTitle = isTop1
+                          ? "💀 ราชาแพ้รวด"
+                          : rank === 2
+                            ? "💔 รองแชมป์ดวงกุด"
+                            : rank === 3
+                              ? "🥀 พ่ายแพ้ระดับท็อป"
+                              : "⚡ ผู้ประสบภัย";
+
+                        return (
+                          <Link
+                            key={record.player.id}
+                            href={`/players/${getPlayerReadableSlug(record.player)}`}
+                            className={`${styles.shameCard} ${
+                              isTop1 ? styles.shameCardTop1 : ""
+                            }`}
+                          >
+                            {/* Full Card Background Avatar Image */}
+                            <img
+                              src={
+                                record.player.avatar ||
+                                record.player.imageURL ||
+                                `https://api.dicebear.com/9.x/pixel-art/svg?seed=${encodeURIComponent(
+                                  record.player.name,
+                                )}&backgroundColor=101016`
+                              }
+                              alt={record.player.name}
+                              className={styles.cardAvatarImage}
+                            />
+
+                            {/* Dark Crimson Gradient Overlay */}
+                            <div className={styles.shameOverlayGradient} />
+
+                            {/* Bouncing Skull Badge at Top Center */}
+                            <div
+                              className={`${styles.skullBadge} ${
+                                isTop1 ? styles.skullBadgeTop1 : ""
+                              }`}
+                            >
+                              {isTop1 ? "💀👑" : "💀"}
+                            </div>
+
+                            {/* Card Header Badges */}
+                            <div className={styles.fameCardHeader}>
+                              <span
+                                className={`${styles.shameRankBadge} ${
+                                  isTop1 ? styles.shameRankBadgeTop1 : ""
+                                }`}
+                              >
+                                อันดับ #{rank}
+                              </span>
+                              <span className={styles.shameStreakBadge}>
+                                🔥 แพ้ติด {displayStreak} ตา
+                              </span>
+                            </div>
+
+                            {/* Active Curse Indicator Badge if currently on a streak */}
+                            {record.isCurrentlyLosing && (
+                              <div className={styles.activeCurseBadge}>
+                                ⚡ แพ้ต่อเนื่อง ({record.currentStreak} ตา)
+                              </div>
+                            )}
+
+                            {/* Bottom Footer Overlay */}
+                            <div className={styles.shameCardFooter}>
+                              <h3
+                                className={`${styles.shamePlayerName} ${
+                                  /[\u0E00-\u0E7F]/.test(record.player.name)
+                                    ? styles.thaiPlayerName
+                                    : ""
+                                }`}
+                              >
+                                {record.player.name}
+                              </h3>
+
+                              <p className={styles.shameTitleBadge}>
+                                {shameRankTitle} • แพ้ติด {displayStreak} ตา
+                              </p>
+
+                              {/* Secondary Career Breakdown */}
+                              <div className={styles.shameSubStats}>
+                                <span>WR {record.winrate}%</span>
+                                <span>•</span>
+                                <span>
+                                  แพ้ {record.totalLosses}/{record.totalMatches}{" "}
+                                  ตา
+                                </span>
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
         </div>
       </CRTOverlay>
 
       <DebugBar />
     </>
+  );
+}
+
+export default function HallOfFamePage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#050508] flex items-center justify-center font-sans text-sm font-bold text-amber-400">
+          กำลังโหลดทำเนียบเกียรติยศและอัปยศ...
+        </div>
+      }
+    >
+      <HallOfFameContent />
+    </Suspense>
   );
 }

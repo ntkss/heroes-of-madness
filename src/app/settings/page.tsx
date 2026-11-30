@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import Link from "next/link";
 import CRTOverlay from "@/components/CRTOverlay";
 import DebugBar from "@/components/DebugBar";
 import pkg from "../../../package.json";
@@ -397,10 +396,6 @@ export default function SettingsPage() {
               RANK SYSTEM RULEBOOK SETTINGS
             </p>
           </div>
-
-          <Link href="/" className={styles.backBtn}>
-            ✕ BACK TO ARENA
-          </Link>
         </header>
 
         {/* Settings Control Panel Form Container */}

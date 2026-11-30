@@ -9,9 +9,10 @@
 }
 
 .container {
-  @apply flex-grow flex flex-col justify-between min-h-screen text-slate-100 font-sans;
+  @apply flex-grow flex flex-col min-h-screen text-slate-100 font-sans;
 }
 
+/* Header */
 .header {
   @apply border-b-4 border-neon-red bg-slate-950 py-4 px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-4 relative;
 }
@@ -35,19 +36,13 @@
     0 0 15px rgba(255, 210, 0, 0.4);
 }
 
-.backBtn {
-  @apply flex items-center gap-1 border-2 border-neon-red bg-neon-red/10 text-neon-red hover:bg-neon-red hover:text-white px-3 py-1.5 font-pixel text-[9px] cursor-pointer transition-all duration-200 select-none;
-  text-shadow:
-    0 0 10px var(--color-neon-red),
-    0 0 20px rgba(255, 42, 95, 0.4);
-}
-
+/* Main */
 .main {
-  @apply mx-auto w-full max-w-[850px] p-2 sm:p-4 md:p-8 flex-grow flex flex-col gap-4 sm:gap-6;
+  @apply mx-auto w-full max-w-6xl p-3 sm:p-5 md:p-8 flex-grow flex flex-col gap-5 sm:gap-6;
 }
 
 .emptyCard {
-  @apply w-full bg-[#161622]/90 border-2 sm:border-4 border-slate-700 p-4 sm:p-8 shadow-2xl rounded-md text-center flex flex-col items-center justify-center py-10 sm:py-16 gap-4;
+  @apply w-full bg-[#161622]/90 border-2 border-slate-700 p-8 shadow-2xl rounded-sm text-center flex flex-col items-center justify-center py-16 gap-4;
 }
 
 .emptyEmoji {
@@ -55,201 +50,213 @@
 }
 
 .emptyTitle {
-  @apply font-pixel text-[12px] text-neon-yellow uppercase tracking-widest;
-}
-
-.emptyDesc {
-  @apply text-xs text-slate-400 font-mono uppercase tracking-wide max-w-sm leading-relaxed;
-}
-
-.seedBtn {
-  @apply mt-4 border-2 border-neon-yellow bg-neon-yellow/10 text-neon-yellow hover:bg-neon-yellow hover:text-black px-4 py-2 font-pixel text-[8px] cursor-pointer transition-all duration-200 uppercase tracking-wide font-bold;
-  box-shadow: 0 0 10px rgba(251, 191, 36, 0.2);
+  @apply font-pixel text-xs text-neon-yellow uppercase tracking-widest;
 }
 
 .returnBtn {
-  @apply mt-2 border-2 border-neon-blue bg-neon-blue/10 text-neon-blue hover:bg-neon-blue hover:text-white px-4 py-2 font-pixel text-[8px] cursor-pointer transition-all duration-200;
+  @apply mt-2 border-2 border-neon-blue bg-neon-blue/10 text-neon-blue hover:bg-neon-blue hover:text-white px-4 py-2 font-pixel text-[9px] cursor-pointer transition-all duration-200;
 }
 
-.selectorCard {
-  @apply bg-[#161622]/95 border-2 sm:border-4 border-slate-700 p-3 sm:p-4 shadow-xl flex flex-col sm:flex-row justify-between items-center gap-3 sm:gap-4 rounded-sm;
+/* Compact Season Selector Bar */
+.selectorBar {
+  @apply bg-[#161622]/90 border border-slate-800 px-3 py-2.5 sm:px-4 sm:py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-sm w-full min-w-0;
 }
 
-.selectorControls {
-  @apply flex items-center gap-3;
+.seasonPillsTrack {
+  @apply flex items-center gap-2 overflow-x-auto w-full min-w-0 flex-1 pb-1.5 sm:pb-1 scroll-smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
 }
 
-.selectLabel {
-  @apply font-pixel text-[9px] text-[#a0a0c0] uppercase;
+.seasonPillsTrack::-webkit-scrollbar {
+  height: 4px;
 }
 
-.selectBox {
-  @apply bg-slate-950 border border-slate-800 text-neon-yellow font-pixel text-[9.5px] p-2 focus:outline-none focus:border-neon-yellow rounded-sm cursor-pointer select-none;
+.seasonPillsTrack::-webkit-scrollbar-track {
+  background: transparent;
 }
 
-.clearBtn {
-  @apply ml-3 border border-neon-red/30 hover:border-neon-red text-neon-red/70 hover:text-neon-red bg-neon-red/5 px-2.5 py-1.5 font-pixel text-[7.5px] cursor-pointer transition-all duration-150 uppercase font-bold;
+.seasonPillsTrack::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
 }
 
-.durationText {
-  @apply text-right font-mono text-[9px] text-slate-400 uppercase select-none;
+.seasonPill {
+  @apply px-3.5 py-1.5 text-center font-pixel text-[9px] uppercase tracking-wider border transition-all duration-150 shrink-0 whitespace-nowrap cursor-pointer select-none;
+}
+
+.seasonPillActive {
+  @apply bg-neon-yellow text-black border-white font-extrabold shadow-[0_0_12px_rgba(255,210,0,0.45)];
+}
+
+.seasonPillInactive {
+  @apply bg-slate-950 border-slate-800 text-slate-400 hover:text-white hover:border-slate-600;
+}
+
+.seasonMetaText {
+  @apply flex items-center gap-2 font-mono text-[11px] text-slate-400 uppercase select-none shrink-0;
+}
+
+/* Tabs */
+.tabsList {
+  @apply flex border-b-2 border-slate-800 gap-2 select-none;
+}
+
+.tabBtn {
+  @apply font-pixel text-[9.5px] px-4 py-2.5 cursor-pointer transition-all border-b-2 -mb-[2px];
+}
+
+.tabBtnActive {
+  @apply border-neon-yellow text-neon-yellow;
+  text-shadow: 0 0 8px rgba(255, 210, 0, 0.45);
+}
+
+.tabBtnInactive {
+  @apply border-transparent text-slate-500 hover:text-slate-300;
+}
+
+/* Leaderboard Table */
+.tableContainer {
+  @apply border border-slate-800 overflow-x-auto bg-slate-950/90 rounded-sm shadow-xl;
+}
+
+.table {
+  @apply w-full text-left font-sans text-xs sm:text-sm border-collapse min-w-[520px];
+}
+
+.tableHeaderRow {
+  @apply bg-slate-900/90 border-b border-slate-800 font-pixel text-[8px] text-slate-400 uppercase select-none;
+}
+
+.tableHeaderCell {
+  @apply py-3 px-4;
+}
+
+.tableBodyRow {
+  @apply border-b border-slate-900 hover:bg-slate-900/50 transition-colors;
+}
+
+.tableRowChampion {
+  @apply bg-amber-500/5 hover:bg-amber-500/10;
+}
+
+.rankCell {
+  @apply py-2.5 px-4 font-mono text-xs whitespace-nowrap;
+}
+
+.fighterCell {
+  @apply py-2.5 px-4;
+}
+
+.miniAvatarWrapper {
+  @apply w-7 h-7 border border-slate-700 relative overflow-hidden bg-slate-900 shrink-0 rounded-sm;
 }
 
 .avatarImage {
   @apply object-cover;
 }
 
-.tabsList {
-  @apply flex border-b-4 border-slate-700 pb-2.5 gap-4 mt-2 select-none;
-}
-
-.tabBtn {
-  @apply font-pixel text-[9px] px-3.5 py-1.5 cursor-pointer transition-all;
-}
-
-.tabBtnActive {
-  @apply border-b-2 border-neon-yellow text-neon-yellow;
-  text-shadow:
-    0 0 8px var(--color-neon-yellow),
-    0 0 15px rgba(255, 210, 0, 0.4);
-}
-
-.tabBtnInactive {
-  @apply text-slate-500 hover:text-slate-300;
-}
-
-.card {
-  @apply border border-slate-800 bg-[#161622]/80 p-5 shadow-xl rounded-sm;
-}
-
-.cardTitle {
-  @apply font-pixel text-[8px] text-[#a0a0c0] uppercase tracking-wider block mb-4;
-}
-
-.tableContainer {
-  @apply border border-slate-800 overflow-hidden bg-slate-950 rounded-sm;
-}
-
-.table {
-  @apply w-full text-left font-sans text-xs border-collapse;
-}
-
-.tableHeaderRow {
-  @apply bg-slate-900 border-b border-slate-800 font-pixel text-[7px] text-[#a0a0c0] uppercase select-none;
-}
-
-.tableHeaderCell {
-  @apply p-3;
-}
-
-.tableBodyRow {
-  @apply border-b border-slate-900/50 hover:bg-slate-900/10 transition-colors;
-}
-
-.rankCell {
-  @apply p-3 font-mono font-bold text-slate-400;
-}
-
-.fighterCell {
-  @apply p-3 flex items-center gap-2;
-}
-
-.miniAvatarWrapper {
-  @apply w-6 h-6 border border-slate-800 relative overflow-hidden bg-slate-950;
-}
-
 .fighterCellName {
-  @apply font-semibold text-slate-200;
+  @apply font-sans font-bold text-slate-100 group-hover:text-neon-yellow transition-colors truncate;
 }
 
 .matchesCell {
-  @apply p-3 text-slate-400 font-mono;
+  @apply py-2.5 px-4 font-mono text-xs whitespace-nowrap;
 }
 
 .winrateCell {
-  @apply p-3 font-mono text-neon-blue font-bold;
+  @apply py-2.5 px-4 font-mono text-xs;
 }
 
 .rankCellWrapper {
-  @apply p-3;
+  @apply py-2.5 px-4 whitespace-nowrap;
 }
 
-.rankBadge {
-  @apply text-[8.5px] font-pixel px-1.5 py-0.5 border border-slate-800 text-slate-400 bg-slate-900/50 select-none;
+.rankBadgeHigh {
+  @apply inline-block text-[9px] font-pixel px-2 py-0.5 border border-amber-400/60 bg-amber-500/15 text-amber-300;
 }
 
-.battleLogsCard {
-  @apply border border-slate-800 bg-[#161622]/80 p-5 shadow-xl rounded-sm flex flex-col gap-4;
+.rankBadgeNormal {
+  @apply inline-block text-[9px] font-pixel px-2 py-0.5 border border-sky-400/60 bg-sky-500/15 text-sky-300;
 }
 
-.battleLogsTitle {
-  @apply font-pixel text-[8px] text-[#a0a0c0] uppercase tracking-wider block;
+.rankBadgeLow {
+  @apply inline-block text-[9px] font-pixel px-2 py-0.5 border border-emerald-400/50 bg-emerald-500/15 text-emerald-300;
 }
 
+.rankBadgeUnranked {
+  @apply inline-block text-[9px] font-pixel px-2 py-0.5 border border-slate-700 bg-slate-900 text-slate-500;
+}
+
+/* Matches Grid */
 .emptyBattleLogs {
-  @apply text-center py-12 select-none;
+  @apply text-center py-14 select-none font-pixel text-[9px] text-slate-500 border border-dashed border-slate-800 bg-slate-950/60;
 }
 
-.emptyBattleLogsText {
-  @apply font-pixel text-[8.5px] text-slate-500 uppercase tracking-widest;
-}
-
-.battleLogList {
-  @apply flex flex-col gap-4 max-h-[500px] overflow-y-auto pr-1;
+.battleLogGrid {
+  @apply grid grid-cols-1 md:grid-cols-2 gap-3 max-h-[600px] overflow-y-auto pr-1;
 }
 
 .battleLogCard {
-  @apply bg-slate-950 border border-slate-800 p-4 relative flex flex-col md:flex-row justify-between items-center gap-4 shadow-sm;
+  @apply bg-slate-950 border border-slate-800 p-3 flex flex-col gap-2.5 rounded-sm;
 }
 
-.battleLogDetails {
-  @apply flex flex-col gap-1.5 w-full md:w-auto;
+.battleLogCardUnderdog {
+  @apply border-orange-500/50;
 }
 
 .battleLogMetaRow {
-  @apply flex justify-between items-center md:justify-start gap-4;
+  @apply flex justify-between items-center gap-2;
 }
 
-.battleLogRecordTag {
-  @apply font-pixel text-[7.5px] text-[#a0a0c0] uppercase;
+.modePill {
+  @apply font-pixel text-[8px] text-slate-300 bg-slate-900 border border-slate-700 px-1.5 py-0.5;
+}
+
+.underdogPill {
+  @apply font-sans text-[10px] font-bold text-orange-300 bg-orange-500/15 border border-orange-500/50 px-1.5 py-0.5;
 }
 
 .battleLogTime {
-  @apply text-[9px] text-slate-500 font-mono;
+  @apply text-[10px] text-slate-500 font-mono;
 }
 
-.battleLogTeamsRow {
-  @apply flex flex-col sm:flex-row gap-4 mt-1 font-mono text-xs select-none;
+.battleLogTeamsGrid {
+  @apply grid grid-cols-2 gap-2;
 }
 
-.teamCol {
-  @apply flex flex-col gap-1;
+.teamBox {
+  @apply p-2 border rounded-sm flex flex-col;
+}
+
+.teamBoxNormal {
+  @apply bg-slate-900/40 border-slate-800/80;
+}
+
+.teamBoxBlueWin {
+  @apply bg-sky-950/25 border-sky-500/60;
+}
+
+.teamBoxRedWin {
+  @apply bg-rose-950/25 border-rose-500/60;
 }
 
 .teamNameBlue {
-  @apply text-blue-400 font-bold text-[9px] font-pixel;
+  @apply text-sky-400 font-bold text-[8.5px] font-pixel;
 }
 
 .teamNameRed {
-  @apply text-red-400 font-bold text-[9px] font-pixel;
+  @apply text-rose-400 font-bold text-[8.5px] font-pixel;
+}
+
+.winBadgeBlue {
+  @apply text-[8px] font-pixel text-sky-300;
+}
+
+.winBadgeRed {
+  @apply text-[8px] font-pixel text-rose-300;
 }
 
 .fightersListText {
-  @apply text-slate-300 leading-relaxed text-[11px];
-}
-
-.teamColWithDivider {
-  @apply flex flex-col gap-1 border-t sm:border-t-0 sm:border-l border-slate-800 pt-2 sm:pt-0 sm:pl-4;
-}
-
-.battleLogActions {
-  @apply flex items-center gap-3;
-}
-
-.completedBadge {
-  @apply font-pixel text-[7.5px] border border-slate-800 bg-slate-900 px-2 py-1 text-slate-400 select-none;
-}
-
-.footer {
-  @apply border-t-4 border-slate-800 bg-[#050508] py-4 text-center text-[9px] font-pixel text-slate-600 tracking-widest uppercase relative select-none;
+  @apply text-slate-200 font-sans leading-relaxed text-xs;
 }

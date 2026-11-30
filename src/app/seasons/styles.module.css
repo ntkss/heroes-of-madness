@@ -97,11 +97,6 @@
   @apply flex items-center gap-2 font-mono text-[11px] text-slate-400 uppercase select-none shrink-0;
 }
 
-/* Podium Wrapper */
-.podiumWrapper {
-  @apply bg-[#101018]/80 border border-slate-800/80 p-4 sm:p-6 rounded-sm shadow-xl;
-}
-
 /* Tabs */
 .tabsList {
   @apply flex border-b-2 border-slate-800 gap-2 select-none;

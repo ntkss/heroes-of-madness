@@ -482,14 +482,12 @@ export default function SeasonsPage() {
 
               {/* Podium */}
               {(firstPlace || secondPlace || thirdPlace || lastPlace) && (
-                <div className={styles.podiumWrapper}>
-                  <PodiumStandings
-                    firstPlace={firstPlace}
-                    secondPlace={secondPlace}
-                    thirdPlace={thirdPlace}
-                    lastPlace={lastPlace}
-                  />
-                </div>
+                <PodiumStandings
+                  firstPlace={firstPlace}
+                  secondPlace={secondPlace}
+                  thirdPlace={thirdPlace}
+                  lastPlace={lastPlace}
+                />
               )}
 
               {/* Tabs */}

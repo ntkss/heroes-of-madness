@@ -63,6 +63,7 @@ export interface PlayerCardProps {
   rankClass?: "high" | "normal" | "low" | null;
   laneWinRate?: number;
   championSeasons?: number[];
+  lastPlaceSeasons?: number[];
   underdogMvpCount?: number;
   underdogComebackCount?: number;
   badgeConfig?: BadgeConfig;
@@ -83,6 +84,7 @@ export default function PlayerCard({
   rankClass,
   laneWinRate,
   championSeasons,
+  lastPlaceSeasons,
   underdogMvpCount,
   underdogComebackCount,
   badgeConfig: passedBadgeConfig,
@@ -103,11 +105,44 @@ export default function PlayerCard({
     isChampion && championSeasons && championSeasons.length >= 2,
   );
 
-  const championBorderClass = isMultiChampion
+  const isLastPlace = Boolean(
+    locked &&
+    name !== "???" &&
+    name !== "DRAFTING" &&
+    lastPlaceSeasons &&
+    lastPlaceSeasons.length > 0,
+  );
+
+  const isMultiLastPlace = Boolean(
+    isLastPlace && lastPlaceSeasons && lastPlaceSeasons.length >= 2,
+  );
+
+  // Progressive "dead/ghost" monochrome filter scaling with number of last-place seasons
+  // 1x: faded 55% gray (still shows hint of color)
+  // 2x: full 100% high-contrast B&W memorial look
+  // 3x+: even darker, starker B&W
+  const lastPlaceCount =
+    !isChampion && isLastPlace ? lastPlaceSeasons?.length || 0 : 0;
+  const lastPlaceImageStyle: React.CSSProperties | undefined =
+    lastPlaceCount === 1
+      ? { filter: "grayscale(70%) brightness(0.92) contrast(1.04)" }
+      : lastPlaceCount === 2
+        ? { filter: "grayscale(100%) brightness(0.68) contrast(1.25)" }
+        : lastPlaceCount >= 3
+          ? { filter: "grayscale(100%) brightness(0.55) contrast(1.38)" }
+          : undefined;
+
+  // If a player is BOTH Champion and Last Place, keep the Champion frame as primary
+  // while still displaying the 💩 badge alongside 👑.
+  const specialBorderClass = isMultiChampion
     ? styles.cardChampionMultiple
     : isChampion
       ? styles.cardChampionSingle
-      : "";
+      : isMultiLastPlace
+        ? styles.cardLastPlaceMultiple
+        : isLastPlace
+          ? styles.cardLastPlaceSingle
+          : "";
 
   // Use fallback Dicebear pixel-art avatar if no imageURL is provided to prevent ugly empty avatars
   const avatarSeed = name.toLowerCase();
@@ -142,7 +177,7 @@ export default function PlayerCard({
         : styles.cardRedBorder
   } ${rolling ? "" : styles.cardNormalState} ${
     isLoser ? styles.cardLoser : styles.cardWinner
-  } ${championBorderClass}`;
+  } ${specialBorderClass}`;
 
   return (
     <div
@@ -157,8 +192,8 @@ export default function PlayerCard({
 
       {/* Background Portrait Image Frame Container (Skewed with card, clipped) */}
       <div className={styles.portraitContainer}>
-        {/* Shimmer Effect on Champion Portrait */}
-        {isChampion && (
+        {/* Shimmer / Cursed Overlay on Portrait */}
+        {isChampion ? (
           <div
             className={
               isMultiChampion
@@ -166,7 +201,15 @@ export default function PlayerCard({
                 : styles.championShimmerOverlay
             }
           />
-        )}
+        ) : isLastPlace ? (
+          <div
+            className={
+              isMultiLastPlace
+                ? styles.multiLastPlaceGlitchOverlay
+                : styles.lastPlaceCursedOverlay
+            }
+          />
+        ) : null}
 
         {locked && name !== "???" && name !== "DRAFTING" && finalImageURL ? (
           <div className={styles.portraitWrapper}>
@@ -175,6 +218,7 @@ export default function PlayerCard({
               alt={name}
               fill
               className={`object-cover object-top opacity-90 ${styles.animateFadeIn}`}
+              style={lastPlaceImageStyle}
               unoptimized
               crossOrigin="anonymous"
             />
@@ -199,24 +243,48 @@ export default function PlayerCard({
 
       {/* Unskewed Content Wrapper */}
       <div className={styles.contentWrapper}>
-        {/* Champion Crown Badge (Top Right) */}
-        {isChampion && championSeasons && (
-          <div
-            className={`${styles.championBadgeBanner} ${
-              isMultiChampion
-                ? styles.championBadgeMultiple
-                : styles.championBadgeSingle
-            }`}
-            title={`Champion of Season ${championSeasons.join(", ")}`}
-          >
-            <span className="text-[8px] sm:text-[9px] text-align-center">
-              👑
-            </span>
-            <span>
-              {isMultiChampion
-                ? `${championSeasons.length}x`
-                : `S${championSeasons[0]}`}
-            </span>
+        {/* Champion & Last Place Badges (Top Right) */}
+        {((isChampion && championSeasons) ||
+          (isLastPlace && lastPlaceSeasons)) && (
+          <div className={styles.topRightBadgesCluster}>
+            {isChampion && championSeasons && (
+              <div
+                className={`${styles.championBadgeBanner} ${
+                  isMultiChampion
+                    ? styles.championBadgeMultiple
+                    : styles.championBadgeSingle
+                }`}
+                title={`Champion of Season ${championSeasons.join(", ")}`}
+              >
+                <span className="text-[8px] sm:text-[9px] text-align-center">
+                  👑
+                </span>
+                <span>
+                  {isMultiChampion
+                    ? `${championSeasons.length}x`
+                    : `S${championSeasons[0]}`}
+                </span>
+              </div>
+            )}
+            {isLastPlace && lastPlaceSeasons && (
+              <div
+                className={`${styles.lastPlaceBadgeBanner} ${
+                  isMultiLastPlace
+                    ? styles.lastPlaceBadgeMultiple
+                    : styles.lastPlaceBadgeSingle
+                }`}
+                title={`อันดับสุดท้าย Season ${lastPlaceSeasons.join(", ")}`}
+              >
+                <span className="text-[8px] sm:text-[9px] text-align-center">
+                  💩
+                </span>
+                <span>
+                  {isMultiLastPlace
+                    ? `${lastPlaceSeasons.length}x`
+                    : `S${lastPlaceSeasons[0]}`}
+                </span>
+              </div>
+            )}
           </div>
         )}
 

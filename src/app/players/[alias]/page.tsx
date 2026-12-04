@@ -508,6 +508,36 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
   const isChampion = wonSeasons.length > 0;
 
+  const lastPlaceSeasons = React.useMemo(() => {
+    if (!player) return [];
+    const pId = player.id.toLowerCase();
+    const pName = player.name.toLowerCase();
+    const pAlias = (player.alias || "").toLowerCase();
+
+    return seasons.filter((s) => {
+      let lastStat = s.lastPlace || null;
+      if (!lastStat && s.fighterStats && s.fighterStats.length > 0) {
+        const activeFighters = s.fighterStats.filter(
+          (st) => (st.total_match_played || 0) > 0,
+        );
+        const pool =
+          activeFighters.length > 0 ? activeFighters : s.fighterStats;
+        const sortedAsc = [...pool].sort(
+          (a, b) => (a.winrate || 0) - (b.winrate || 0),
+        );
+        lastStat = sortedAsc[0] || null;
+      }
+      if (!lastStat) return false;
+      return (
+        lastStat.id.toLowerCase() === pId ||
+        lastStat.name.toLowerCase() === pName ||
+        (pAlias && lastStat.alias && lastStat.alias.toLowerCase() === pAlias)
+      );
+    });
+  }, [seasons, player]);
+
+  const isLastPlace = lastPlaceSeasons.length > 0;
+
   // Determine effective season ID (defaults to activeSeasonId or 1 if selectedSeasonId is null)
   const effectiveSeasonId =
     selectedSeasonId !== null ? selectedSeasonId : activeSeasonId;
@@ -722,7 +752,11 @@ export default function PlayerProfilePage({ params }: PageProps) {
                 className={`${styles.profileCard} ${
                   isChampion
                     ? "border-4 border-amber-500/90 shadow-[0_0_30px_rgba(255,210,0,0.3)] bg-gradient-to-b from-[#18150a] via-[#101016] to-[#0a0a0f]"
-                    : ""
+                    : isLastPlace
+                      ? lastPlaceSeasons.length >= 2
+                        ? "border-4 border-white/85 shadow-[0_0_28px_rgba(255,255,255,0.35)] bg-gradient-to-b from-[#141416] via-[#0c0c0e] to-[#050506]"
+                        : "border-4 border-zinc-400/90 shadow-[0_0_24px_rgba(212,212,216,0.28)] bg-gradient-to-b from-[#141416] via-[#0e0e11] to-[#070709]"
+                      : ""
                 }`}
               >
                 <div className={`${styles.rivet} ${styles.rivetTopLeft}`} />
@@ -749,19 +783,55 @@ export default function PlayerProfilePage({ params }: PageProps) {
                   </div>
                 )}
 
+                {/* Monochrome Black & White Last Place Banner (shown as primary banner if not a champion) */}
+                {!isChampion && isLastPlace && (
+                  <Link
+                    href="/hall-of-fame?tab=last"
+                    className={`mb-2 block p-3 text-center relative overflow-hidden transition-all hover:brightness-110 ${
+                      lastPlaceSeasons.length >= 2
+                        ? "bg-gradient-to-r from-black via-zinc-800/85 to-black border-2 border-white shadow-[0_0_20px_rgba(255,255,255,0.45)] animate-pulse"
+                        : "bg-gradient-to-r from-black via-zinc-900/90 to-black border-2 border-zinc-400/85 shadow-[0_0_16px_rgba(212,212,216,0.35)]"
+                    }`}
+                  >
+                    <div className="flex items-center justify-center gap-2 text-white font-pixel text-xs font-bold tracking-widest uppercase [text-shadow:0_0_10px_rgba(255,255,255,0.8)]">
+                      <span>💩</span>
+                      <span>
+                        {lastPlaceSeasons.length > 1
+                          ? `${lastPlaceSeasons.length}x CURSED LAST PLACE`
+                          : `SEASON ${lastPlaceSeasons[0].id} LAST PLACE`}
+                      </span>
+                      <span>💩</span>
+                    </div>
+                    <div className="text-[9px] font-mono text-zinc-300 mt-1 uppercase tracking-wider">
+                      HALL OF LAST •{" "}
+                      {lastPlaceSeasons
+                        .map((s) => s.name || `S${s.id}`)
+                        .join(", ")}
+                    </div>
+                  </Link>
+                )}
+
                 <div className={styles.profileHeader}>
                   <div
                     className={`${styles.avatarWrapper} ${
                       isChampion
                         ? "border-4 border-amber-400 shadow-[0_0_25px_rgba(255,210,0,0.7)]"
-                        : ""
+                        : isLastPlace
+                          ? lastPlaceSeasons.length >= 2
+                            ? "border-4 border-white shadow-[0_0_22px_rgba(255,255,255,0.65)]"
+                            : "border-4 border-zinc-400 shadow-[0_0_18px_rgba(212,212,216,0.55)]"
+                          : ""
                     }`}
                   >
-                    {isChampion && (
+                    {isChampion ? (
                       <div className="absolute -top-4 -left-3 text-3xl animate-bounce z-20 drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)]">
                         👑
                       </div>
-                    )}
+                    ) : isLastPlace ? (
+                      <div className="absolute -top-4 -left-3 text-3xl animate-bounce z-20 drop-shadow-[0_4px_10px_rgba(0,0,0,0.9)]">
+                        💩
+                      </div>
+                    ) : null}
                     <img
                       src={
                         player.avatar ||
@@ -788,6 +858,19 @@ export default function PlayerProfilePage({ params }: PageProps) {
                     <p className={styles.playerAlias}>{player.alias}</p>
 
                     <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                      {isChampion && isLastPlace && (
+                        <Link
+                          href="/hall-of-fame?tab=last"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-black via-zinc-800 to-black text-white font-pixel text-[9px] font-bold uppercase rounded border border-zinc-300 shadow-[0_0_10px_rgba(255,255,255,0.45)] hover:brightness-110 transition-all"
+                        >
+                          <span>
+                            💩 บ๊วย{" "}
+                            {lastPlaceSeasons.length > 1
+                              ? `${lastPlaceSeasons.length}x`
+                              : `S${lastPlaceSeasons[0].id}`}
+                          </span>
+                        </Link>
+                      )}
                       {underdogComebackSeasonCount > 0 && (
                         <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white font-pixel text-[9px] font-bold uppercase rounded border border-amber-300 shadow-[0_0_10px_rgba(255,69,0,0.6)]">
                           <span>

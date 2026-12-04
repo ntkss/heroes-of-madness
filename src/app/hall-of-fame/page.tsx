@@ -47,14 +47,15 @@ function HallOfFameContent() {
   const router = useRouter();
   const pathname = usePathname();
 
-  const activeTab: "fame" | "shame" =
-    searchParams.get("tab") === "shame" ? "shame" : "fame";
+  const rawTab = searchParams.get("tab");
+  const activeTab: "fame" | "last" | "shame" =
+    rawTab === "shame" ? "shame" : rawTab === "last" ? "last" : "fame";
 
   const handleSwitchTab = useCallback(
-    (tab: "fame" | "shame") => {
+    (tab: "fame" | "last" | "shame") => {
       const params = new URLSearchParams(searchParams.toString());
-      if (tab === "shame") {
-        params.set("tab", "shame");
+      if (tab === "shame" || tab === "last") {
+        params.set("tab", tab);
       } else {
         params.delete("tab");
       }
@@ -134,14 +135,18 @@ function HallOfFameContent() {
     };
   }, []);
 
-  // Listen to hash changes for legacy hash tab selection (#shame or #fame)
+  // Listen to hash changes for legacy hash tab selection (#shame, #last, or #fame)
   useEffect(() => {
     if (window.location.hash === "#shame") {
       handleSwitchTab("shame");
+    } else if (window.location.hash === "#last") {
+      handleSwitchTab("last");
     }
     const handleHashChange = () => {
       if (window.location.hash === "#shame") {
         handleSwitchTab("shame");
+      } else if (window.location.hash === "#last") {
+        handleSwitchTab("last");
       } else if (window.location.hash === "#fame") {
         handleSwitchTab("fame");
       }
@@ -272,6 +277,115 @@ function HallOfFameContent() {
     .map(Number)
     .sort((a, b) => b - a);
 
+  // Compute Hall of Last (Last Place per season) cards grouped by Year
+  const yearGroupedLastCards = useMemo(() => {
+    const lastCards: FameCardData[] = [];
+
+    const getPlayerInfo = (playerName: string, statId?: string) => {
+      const pNameLower = playerName?.toLowerCase();
+      const sIdLower = statId?.toLowerCase();
+      const found = players.find(
+        (p) =>
+          (p.alias &&
+            (p.alias.toLowerCase() === pNameLower ||
+              p.alias.toLowerCase() === sIdLower)) ||
+          p.name.toLowerCase() === pNameLower ||
+          p.id.toLowerCase() === pNameLower ||
+          (statId && p.id.toLowerCase() === sIdLower),
+      );
+      return {
+        id: found?.id || statId || playerName.toLowerCase(),
+        alias: found?.alias,
+        avatar:
+          found?.avatar ||
+          `https://api.dicebear.com/9.x/pixel-art/svg?seed=${encodeURIComponent(
+            playerName,
+          )}&backgroundColor=101016`,
+      };
+    };
+
+    seasons.forEach((season) => {
+      const year = season.startDate
+        ? new Date(season.startDate).getFullYear()
+        : new Date().getFullYear();
+
+      // Primary: archived lastPlace; Fallback: lowest winrate player from fighterStats
+      let lastStat: SeasonPlayerStat | null = season.lastPlace || null;
+      if (!lastStat && season.fighterStats && season.fighterStats.length > 0) {
+        const activeFighters = season.fighterStats.filter(
+          (s) => (s.total_match_played || 0) > 0,
+        );
+        const pool =
+          activeFighters.length > 0 ? activeFighters : season.fighterStats;
+        const sortedAsc = [...pool].sort(
+          (a, b) => (a.winrate || 0) - (b.winrate || 0),
+        );
+        lastStat = sortedAsc[0] || null;
+      }
+
+      if (lastStat && lastStat.name) {
+        const totalMatches =
+          lastStat.total_match_played ||
+          (lastStat.wins || 0) + (lastStat.losses || 0) ||
+          0;
+        const winrate = lastStat.winrate || 0;
+
+        let wins = lastStat.wins;
+        let losses = lastStat.losses;
+        if (wins === undefined || losses === undefined) {
+          wins = Math.round((winrate / 100) * totalMatches);
+          losses = Math.max(0, totalMatches - wins);
+        }
+
+        const pInfo = getPlayerInfo(lastStat.name, lastStat.id);
+
+        lastCards.push({
+          year,
+          seasonId: season.id,
+          seasonName: season.name || `Season ${season.id}`,
+          championId: pInfo.id,
+          championAlias: pInfo.alias,
+          championName: lastStat.name,
+          championAvatar: pInfo.avatar,
+          winrate,
+          wins,
+          losses,
+          totalMatches,
+          rankName: lastStat.current_rank || "LAST PLACE",
+          isCurrentSeason: false,
+        });
+      }
+    });
+
+    lastCards.sort((a, b) => b.seasonId - a.seasonId);
+
+    const grouped: Record<number, FameCardData[]> = {};
+    lastCards.forEach((card) => {
+      if (!grouped[card.year]) {
+        grouped[card.year] = [];
+      }
+      grouped[card.year].push(card);
+    });
+
+    return grouped;
+  }, [seasons, players]);
+
+  const lastYears = Object.keys(yearGroupedLastCards)
+    .map(Number)
+    .sort((a, b) => b - a);
+
+  // Count how many total times each player finished in last place (for progressive grayscale intensity)
+  const lastPlaceCountByPlayer = useMemo(() => {
+    const counts: Record<string, number> = {};
+    Object.values(yearGroupedLastCards).forEach((cards) => {
+      cards.forEach((card) => {
+        const key = (card.championId || card.championName).toLowerCase();
+        counts[key] = (counts[key] || 0) + 1;
+      });
+    });
+    return counts;
+  }, [yearGroupedLastCards]);
+
   // Compute Hall of Shame losing streak records
   const shameRecords = useMemo(() => {
     return computeLosingStreaks(matches, players, {
@@ -318,13 +432,15 @@ function HallOfFameContent() {
               <p className={styles.topHeaderSubtitle}>
                 {activeTab === "fame"
                   ? "👑 HALL OF FAME • ทำเนียบแชมป์ประจำปี"
-                  : "💀 HALL OF SHAME • สถิติแพ้ติดต่อกันสูงสุด"}
+                  : activeTab === "last"
+                    ? "💩 HALL OF LAST • ทำเนียบอันดับสุดท้ายประจำซีซั่น"
+                    : "💀 HALL OF SHAME • สถิติแพ้ติดต่อกันสูงสุด"}
               </p>
             </div>
           </header>
 
           <main className={styles.container}>
-            {/* Arcade Dual Tab Switcher (Fame or Shame) */}
+            {/* Arcade Triple Tab Switcher (Fame / Last Place / Shame) */}
             <div className={styles.tabSwitchContainer}>
               <button
                 type="button"
@@ -337,6 +453,18 @@ function HallOfFameContent() {
               >
                 <span>👑</span>
                 <span>HALL OF FAME</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleSwitchTab("last")}
+                className={`${styles.tabBtn} ${
+                  activeTab === "last"
+                    ? styles.tabBtnLastActive
+                    : styles.tabBtnInactive
+                }`}
+              >
+                <span>💩</span>
+                <span>HALL OF LAST</span>
               </button>
               <button
                 type="button"
@@ -365,6 +493,18 @@ function HallOfFameContent() {
                   </p>
                 </div>
               </header>
+            ) : activeTab === "last" ? (
+              <header className={styles.lastHeader}>
+                <div className={styles.lastHeaderGlowLine} />
+                <div className="flex flex-col items-center md:items-start text-center md:text-left select-none">
+                  <h1 className={styles.lastTitle}>
+                    <span>💩</span> HALL OF LAST
+                  </h1>
+                  <p className={styles.lastSubtitle}>
+                    ทำเนียบอันดับสุดท้าย • ผู้ครองตำแหน่งบ๊วยประจำแต่ละซีซั่น
+                  </p>
+                </div>
+              </header>
             ) : (
               <header className={styles.shameHeader}>
                 <div className={styles.shameHeaderGlowLine} />
@@ -383,12 +523,18 @@ function HallOfFameContent() {
             {loading ? (
               <div
                 className={`text-center font-sans font-bold text-sm py-24 animate-pulse select-none ${
-                  activeTab === "fame" ? "text-amber-400" : "text-rose-500"
+                  activeTab === "fame"
+                    ? "text-amber-400"
+                    : activeTab === "last"
+                      ? "text-zinc-200"
+                      : "text-rose-500"
                 }`}
               >
                 {activeTab === "fame"
                   ? "กำลังโหลดทำเนียบแชมป์..."
-                  : "กำลังคำนวณสถิติแพ้ติดต่อกัน..."}
+                  : activeTab === "last"
+                    ? "กำลังโหลดทำเนียบอันดับสุดท้าย..."
+                    : "กำลังคำนวณสถิติแพ้ติดต่อกัน..."}
               </div>
             ) : activeTab === "fame" ? (
               /* ============================================================ */
@@ -399,7 +545,7 @@ function HallOfFameContent() {
                   ยังไม่มีข้อมูลแชมป์ • ไปลุยในสนามรบเพื่อคว้ามงกุฎเลย!
                 </div>
               ) : (
-                <div className="flex flex-col gap-8">
+                <div className="flex flex-col gap-5">
                   {years.map((year) => (
                     <div key={year} className={styles.yearSection}>
                       {/* Year Header */}
@@ -412,7 +558,7 @@ function HallOfFameContent() {
                         </span>
                       </div>
 
-                      {/* Horizontal Scrollable Fame Cards Track */}
+                      {/* Responsive Multi-Column Grid (All Visible Without Horizontal Scroll) */}
                       <div className={styles.cardsTrack}>
                         {yearGroupedCards[year].map((card) => (
                           <Link
@@ -464,6 +610,102 @@ function HallOfFameContent() {
                             </div>
                           </Link>
                         ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )
+            ) : activeTab === "last" ? (
+              /* ============================================================ */
+              /* TAB 2: HALL OF LAST (Last Place by Season / Year)            */
+              /* ============================================================ */
+              lastYears.length === 0 ? (
+                <div className="text-center text-zinc-400 font-sans font-bold text-sm border border-dashed border-zinc-600/50 py-20 bg-black/60">
+                  ยังไม่มีข้อมูลอันดับสุดท้ายประจำซีซั่น
+                </div>
+              ) : (
+                <div className="flex flex-col gap-5">
+                  {lastYears.map((year) => (
+                    <div key={year} className={styles.lastYearSection}>
+                      {/* Year Header */}
+                      <div className={styles.lastYearHeader}>
+                        <h2 className={styles.lastYearTitle}>
+                          <span>💩</span> ปี {year}
+                        </h2>
+                        <span className="text-xs font-sans font-bold text-zinc-300">
+                          {yearGroupedLastCards[year].length} ซีซั่น
+                        </span>
+                      </div>
+
+                      {/* Responsive Multi-Column Grid (All Visible Without Horizontal Scroll) */}
+                      <div className={styles.cardsTrack}>
+                        {yearGroupedLastCards[year].map((card) => {
+                          const pCount =
+                            lastPlaceCountByPlayer[
+                              (
+                                card.championId || card.championName
+                              ).toLowerCase()
+                            ] || 1;
+
+                          return (
+                            <Link
+                              key={card.seasonId}
+                              href={`/players/${getPlayerReadableSlug({
+                                id: card.championId,
+                                name: card.championName,
+                                alias: card.championAlias,
+                              })}`}
+                              className={styles.lastCard}
+                            >
+                              {/* Full Card Background Avatar Image */}
+                              <img
+                                src={card.championAvatar}
+                                alt={card.championName}
+                                className={styles.cardAvatarImage}
+                              />
+
+                              {/* Purple/Dark Overlay Gradient */}
+                              <div className={styles.lastOverlayGradient} />
+
+                              {/* Poop Badge */}
+                              <div className={styles.poopBadge}>💩</div>
+
+                              {/* Card Header Badges */}
+                              <div className={styles.fameCardHeader}>
+                                <span className={styles.lastYearBadge}>
+                                  {card.year}
+                                </span>
+                                <span className={styles.lastSeasonBadge}>
+                                  {card.seasonName}
+                                </span>
+                              </div>
+
+                              {/* Bottom Footer Overlay */}
+                              <div className={styles.cardFooter}>
+                                <h3
+                                  className={`${styles.lastPlayerName} ${
+                                    /[\u0E00-\u0E7F]/.test(card.championName)
+                                      ? styles.thaiPlayerName
+                                      : ""
+                                  }`}
+                                >
+                                  {card.championName}
+                                </h3>
+                                <p className={styles.lastTitleBadge}>
+                                  💩 อันดับสุดท้าย
+                                  {pCount > 1 ? ` (${pCount}x)` : ""}
+                                </p>
+                                <div className={styles.lastSubStats}>
+                                  <span>WR {Math.round(card.winrate)}%</span>
+                                  <span>•</span>
+                                  <span>
+                                    {card.wins}W-{card.losses}L
+                                  </span>
+                                </div>
+                              </div>
+                            </Link>
+                          );
+                        })}
                       </div>
                     </div>
                   ))}

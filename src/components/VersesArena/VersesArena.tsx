@@ -63,6 +63,7 @@ interface TeamRowProps {
   laneStats: PlayerOverallStats[];
   showShine: boolean;
   playerChampionMap: Record<string, number[]>;
+  playerLastPlaceMap: Record<string, number[]>;
   isUnderdogTeam?: boolean;
   badgeConfig?: BadgeConfig;
 }
@@ -100,6 +101,7 @@ function TeamRow({
   laneStats,
   showShine,
   playerChampionMap,
+  playerLastPlaceMap,
   isUnderdogTeam,
   badgeConfig,
 }: TeamRowProps) {
@@ -146,6 +148,29 @@ function TeamRow({
     ).sort((a, b) => a - b);
 
     return combined;
+  };
+
+  const getPlayerLastPlaceSeasons = (nameOrId: string, player?: DbPlayer) => {
+    const key = nameOrId.toLowerCase();
+    const seasonsFromKey = playerLastPlaceMap[key] || [];
+    const seasonsFromAlias = player?.alias
+      ? playerLastPlaceMap[player.alias.toLowerCase()] || []
+      : [];
+    const seasonsFromId = player
+      ? playerLastPlaceMap[player.id.toLowerCase()] || []
+      : [];
+    const seasonsFromName = player
+      ? playerLastPlaceMap[player.name.toLowerCase()] || []
+      : [];
+
+    return Array.from(
+      new Set([
+        ...seasonsFromKey,
+        ...seasonsFromAlias,
+        ...seasonsFromId,
+        ...seasonsFromName,
+      ]),
+    ).sort((a, b) => a - b);
   };
 
   return (
@@ -239,6 +264,7 @@ function TeamRow({
             const player = getPlayer(name);
             const rankClass = getPlayerRankClass(player);
             const champSeasons = getPlayerChampionSeasons(name, player);
+            const lastSeasons = getPlayerLastPlaceSeasons(name, player);
             const playerAlias =
               player?.alias ||
               (name !== "???" && name !== "DRAFTING" ? name : undefined);
@@ -261,6 +287,7 @@ function TeamRow({
                 rankClass={rankClass}
                 laneWinRate={laneStats?.[idx]?.laneWinRate}
                 championSeasons={champSeasons}
+                lastPlaceSeasons={lastSeasons}
                 underdogMvpCount={player?.underdogMvpCount}
                 underdogComebackCount={player?.underdogComebackCount}
                 badgeConfig={badgeConfig}
@@ -331,6 +358,42 @@ export default function VersesArena({
             if (!map[idKey]) map[idKey] = [];
             if (!map[idKey].includes(season.id)) map[idKey].push(season.id);
           }
+        }
+      });
+    }
+
+    return map;
+  }, [seasons]);
+
+  // Compute map of player -> list of season IDs finished in last place
+  const playerLastPlaceMap = useMemo(() => {
+    const map: Record<string, number[]> = {};
+
+    if (seasons && seasons.length > 0) {
+      seasons.forEach((season) => {
+        let lastStat = season.lastPlace || null;
+        if (!lastStat && season.fighterStats?.length) {
+          const activeFighters = season.fighterStats.filter(
+            (s) => (s.total_match_played || 0) > 0,
+          );
+          const pool =
+            activeFighters.length > 0 ? activeFighters : season.fighterStats;
+          const sortedAsc = [...pool].sort(
+            (a, b) => (a.winrate || 0) - (b.winrate || 0),
+          );
+          lastStat = sortedAsc[0] || null;
+        }
+
+        if (lastStat && lastStat.name) {
+          const addKey = (k?: string) => {
+            if (!k) return;
+            const lower = k.toLowerCase();
+            if (!map[lower]) map[lower] = [];
+            if (!map[lower].includes(season.id)) map[lower].push(season.id);
+          };
+          addKey(lastStat.name);
+          addKey(lastStat.id);
+          addKey(lastStat.alias);
         }
       });
     }
@@ -612,6 +675,7 @@ export default function VersesArena({
         laneStats={winRateSummary.teamALaneStats}
         showShine={showShine}
         playerChampionMap={playerChampionMap}
+        playerLastPlaceMap={playerLastPlaceMap}
         isUnderdogTeam={underdogSide === "teamA"}
         badgeConfig={badgeConfig}
       />
@@ -653,6 +717,7 @@ export default function VersesArena({
         laneStats={winRateSummary.teamBLaneStats}
         showShine={showShine}
         playerChampionMap={playerChampionMap}
+        playerLastPlaceMap={playerLastPlaceMap}
         isUnderdogTeam={underdogSide === "teamB"}
         badgeConfig={badgeConfig}
       />

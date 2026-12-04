@@ -295,8 +295,12 @@
   animation: championShimmer 2.2s infinite linear;
 }
 
+.topRightBadgesCluster {
+  @apply absolute top-0 right-0 z-30 flex items-center gap-0.5;
+}
+
 .championBadgeBanner {
-  @apply absolute top-0 right-0 z-30 flex items-center gap-0.5 px-1 py-0.5 rounded-xs select-none border leading-none;
+  @apply flex items-center gap-0.5 px-1 py-0.5 rounded-xs select-none border leading-none;
 }
 
 .championBadgeSingle {
@@ -309,6 +313,110 @@
   @apply bg-slate-950/95 border-yellow-300 text-yellow-300 font-pixel text-[6px] sm:text-[8px] uppercase tracking-wider font-bold animate-pulse;
   box-shadow: 0 0 12px rgba(255, 215, 0, 0.8);
   text-shadow: 0 0 8px rgba(255, 215, 0, 0.9);
+}
+
+/* ─── Monochrome Black & White Last Place Animations & Badges ─────────── */
+/* 1x Last Place: slow black & white breathing glow + slow B&W shimmer */
+@keyframes lastPlaceAshPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 8px rgba(0, 0, 0, 0.85),
+      inset 0 0 12px rgba(0, 0, 0, 0.85);
+    border-color: #27272a;
+  }
+  50% {
+    box-shadow:
+      0 0 14px rgba(255, 255, 255, 0.6),
+      0 0 24px rgba(161, 161, 170, 0.35),
+      inset 0 0 14px rgba(255, 255, 255, 0.2);
+    border-color: #e4e4e7;
+  }
+}
+
+/* 2x+ Last Place: stark high-contrast Black & White strobe with intense white aura */
+@keyframes multiLastPlaceGlitchPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 18px rgba(255, 255, 255, 0.95),
+      0 0 36px rgba(255, 255, 255, 0.55),
+      inset 0 0 0 2px #000000,
+      inset 0 0 22px rgba(255, 255, 255, 0.35);
+    border-color: #ffffff;
+  }
+  45% {
+    box-shadow:
+      0 0 8px rgba(255, 255, 255, 0.35),
+      0 0 24px rgba(0, 0, 0, 0.95),
+      inset 0 0 0 2px #ffffff,
+      inset 0 0 26px rgba(0, 0, 0, 0.95);
+    border-color: #09090b;
+  }
+  55% {
+    box-shadow:
+      0 0 24px rgba(255, 255, 255, 1),
+      0 0 42px rgba(255, 255, 255, 0.7),
+      inset 0 0 0 2px #000000,
+      inset 0 0 24px rgba(255, 255, 255, 0.45);
+    border-color: #ffffff;
+  }
+}
+
+.cardLastPlaceSingle {
+  animation: lastPlaceAshPulse 3.8s infinite ease-in-out !important;
+  border-width: 2px !important;
+}
+
+.cardLastPlaceMultiple {
+  animation: multiLastPlaceGlitchPulse 1.8s infinite ease-in-out !important;
+  border-width: 3px !important;
+}
+
+.lastPlaceCursedOverlay {
+  @apply absolute inset-0 pointer-events-none z-10 opacity-60;
+  background: linear-gradient(
+    115deg,
+    rgba(0, 0, 0, 0.25) 18%,
+    rgba(212, 212, 216, 0.2) 42%,
+    rgba(255, 255, 255, 0.5) 50%,
+    rgba(0, 0, 0, 0.3) 58%,
+    transparent 82%
+  );
+  background-size: 240% 100%;
+  animation: championShimmer 4.2s infinite linear;
+}
+
+.multiLastPlaceGlitchOverlay {
+  @apply absolute inset-0 pointer-events-none z-10 opacity-95;
+  background: linear-gradient(
+    115deg,
+    rgba(0, 0, 0, 0.45) 12%,
+    rgba(255, 255, 255, 0.18) 38%,
+    rgba(255, 255, 255, 0.85) 50%,
+    rgba(0, 0, 0, 0.55) 62%,
+    rgba(0, 0, 0, 0.45) 88%
+  );
+  background-size: 240% 100%;
+  animation: championShimmer 1.6s infinite linear;
+}
+
+.lastPlaceBadgeBanner {
+  @apply flex items-center gap-0.5 px-1 py-0.5 rounded-xs select-none border leading-none;
+}
+
+.lastPlaceBadgeSingle {
+  @apply bg-white border-black text-black font-pixel text-[5.5px] sm:text-[7.5px] uppercase tracking-wider font-bold;
+  box-shadow:
+    0 0 8px rgba(255, 255, 255, 0.75),
+    0 0 3px rgba(0, 0, 0, 0.85);
+}
+
+.lastPlaceBadgeMultiple {
+  @apply bg-white border-black text-black font-pixel text-[6px] sm:text-[8px] uppercase tracking-wider font-extrabold animate-pulse;
+  box-shadow:
+    0 0 14px rgba(255, 255, 255, 0.95),
+    0 0 4px rgba(0, 0, 0, 0.9);
 }
 
 /* ─── Hero Randomization Display Badge ────────────────────────────── */

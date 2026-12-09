@@ -24,7 +24,7 @@ import {
   fetchAllMatches,
   getPlayerReadableSlug,
 } from "@/utils/firebase";
-import { computeLosingStreaks } from "@/utils/winrate";
+import { computeLosingStreaks, computeWinningStreaks } from "@/utils/winrate";
 
 interface FameCardData {
   year: number;
@@ -48,13 +48,19 @@ function HallOfFameContent() {
   const pathname = usePathname();
 
   const rawTab = searchParams.get("tab");
-  const activeTab: "fame" | "last" | "shame" =
-    rawTab === "shame" ? "shame" : rawTab === "last" ? "last" : "fame";
+  const activeTab: "fame" | "streak" | "last" | "shame" =
+    rawTab === "shame"
+      ? "shame"
+      : rawTab === "last"
+        ? "last"
+        : rawTab === "streak"
+          ? "streak"
+          : "fame";
 
   const handleSwitchTab = useCallback(
-    (tab: "fame" | "last" | "shame") => {
+    (tab: "fame" | "streak" | "last" | "shame") => {
       const params = new URLSearchParams(searchParams.toString());
-      if (tab === "shame" || tab === "last") {
+      if (tab === "shame" || tab === "last" || tab === "streak") {
         params.set("tab", tab);
       } else {
         params.delete("tab");
@@ -83,6 +89,17 @@ function HallOfFameContent() {
   const [shameSeasonFilter, setShameSeasonFilter] = useState<number | "all">(
     "all",
   );
+
+  // Win Streak filter states
+  const [winStreakSortBy, setWinStreakSortBy] = useState<"longest" | "current">(
+    "longest",
+  );
+  const [winStreakModeFilter, setWinStreakModeFilter] = useState<
+    MatchMode | "ALL"
+  >("ALL");
+  const [winStreakSeasonFilter, setWinStreakSeasonFilter] = useState<
+    number | "all"
+  >("all");
 
   const loadData = useCallback(async () => {
     try {
@@ -135,18 +152,22 @@ function HallOfFameContent() {
     };
   }, []);
 
-  // Listen to hash changes for legacy hash tab selection (#shame, #last, or #fame)
+  // Listen to hash changes for legacy hash tab selection (#shame, #last, #streak, or #fame)
   useEffect(() => {
     if (window.location.hash === "#shame") {
       handleSwitchTab("shame");
     } else if (window.location.hash === "#last") {
       handleSwitchTab("last");
+    } else if (window.location.hash === "#streak") {
+      handleSwitchTab("streak");
     }
     const handleHashChange = () => {
       if (window.location.hash === "#shame") {
         handleSwitchTab("shame");
       } else if (window.location.hash === "#last") {
         handleSwitchTab("last");
+      } else if (window.location.hash === "#streak") {
+        handleSwitchTab("streak");
       } else if (window.location.hash === "#fame") {
         handleSwitchTab("fame");
       }
@@ -396,6 +417,22 @@ function HallOfFameContent() {
     });
   }, [matches, players, shameModeFilter, shameSeasonFilter, shameSortBy]);
 
+  // Compute Hall of Win Streak records
+  const winStreakRecords = useMemo(() => {
+    return computeWinningStreaks(matches, players, {
+      mode: winStreakModeFilter,
+      seasonId: winStreakSeasonFilter,
+      sortBy: winStreakSortBy,
+      minStreak: 2,
+    });
+  }, [
+    matches,
+    players,
+    winStreakModeFilter,
+    winStreakSeasonFilter,
+    winStreakSortBy,
+  ]);
+
   // Available season options for Hall of Shame filter
   const seasonFilterOptions = useMemo(() => {
     const list: { id: number; label: string }[] = [];
@@ -432,15 +469,17 @@ function HallOfFameContent() {
               <p className={styles.topHeaderSubtitle}>
                 {activeTab === "fame"
                   ? "👑 HALL OF FAME • ทำเนียบแชมป์ประจำปี"
-                  : activeTab === "last"
-                    ? "💩 HALL OF LAST • ทำเนียบอันดับสุดท้ายประจำซีซั่น"
-                    : "💀 HALL OF SHAME • สถิติแพ้ติดต่อกันสูงสุด"}
+                  : activeTab === "streak"
+                    ? "🔥 WIN STREAK • สถิติชนะติดต่อกันสูงสุด"
+                    : activeTab === "last"
+                      ? "💩 HALL OF LAST • ทำเนียบอันดับสุดท้ายประจำซีซั่น"
+                      : "💀 HALL OF SHAME • สถิติแพ้ติดต่อกันสูงสุด"}
               </p>
             </div>
           </header>
 
           <main className={styles.container}>
-            {/* Arcade Triple Tab Switcher (Fame / Last Place / Shame) */}
+            {/* Arcade Quad Tab Switcher (Fame / Win Streak / Last Place / Shame) */}
             <div className={styles.tabSwitchContainer}>
               <button
                 type="button"
@@ -468,6 +507,18 @@ function HallOfFameContent() {
               </button>
               <button
                 type="button"
+                onClick={() => handleSwitchTab("streak")}
+                className={`${styles.tabBtn} ${
+                  activeTab === "streak"
+                    ? styles.tabBtnStreakActive
+                    : styles.tabBtnInactive
+                }`}
+              >
+                <span>🔥</span>
+                <span>WIN STREAK</span>
+              </button>
+              <button
+                type="button"
                 onClick={() => handleSwitchTab("shame")}
                 className={`${styles.tabBtn} ${
                   activeTab === "shame"
@@ -490,6 +541,18 @@ function HallOfFameContent() {
                   </h1>
                   <p className={styles.subtitle}>
                     หอเกียรติยศ • ทำเนียบแชมป์ประจำปี
+                  </p>
+                </div>
+              </header>
+            ) : activeTab === "streak" ? (
+              <header className={styles.streakHeader}>
+                <div className={styles.streakHeaderGlowLine} />
+                <div className="flex flex-col items-center md:items-start text-center md:text-left select-none">
+                  <h1 className={styles.streakTitle}>
+                    <span>🔥</span> WIN STREAK
+                  </h1>
+                  <p className={styles.streakSubtitle}>
+                    หอแห่งความไร้พ่าย • สถิติชนะติดต่อกันสูงสุด
                   </p>
                 </div>
               </header>
@@ -525,16 +588,20 @@ function HallOfFameContent() {
                 className={`text-center font-sans font-bold text-sm py-24 animate-pulse select-none ${
                   activeTab === "fame"
                     ? "text-amber-400"
-                    : activeTab === "last"
-                      ? "text-zinc-200"
-                      : "text-rose-500"
+                    : activeTab === "streak"
+                      ? "text-emerald-400"
+                      : activeTab === "last"
+                        ? "text-zinc-200"
+                        : "text-rose-500"
                 }`}
               >
                 {activeTab === "fame"
                   ? "กำลังโหลดทำเนียบแชมป์..."
-                  : activeTab === "last"
-                    ? "กำลังโหลดทำเนียบอันดับสุดท้าย..."
-                    : "กำลังคำนวณสถิติแพ้ติดต่อกัน..."}
+                  : activeTab === "streak"
+                    ? "กำลังคำนวณสถิติชนะติดต่อกัน..."
+                    : activeTab === "last"
+                      ? "กำลังโหลดทำเนียบอันดับสุดท้าย..."
+                      : "กำลังคำนวณสถิติแพ้ติดต่อกัน..."}
               </div>
             ) : activeTab === "fame" ? (
               /* ============================================================ */
@@ -615,6 +682,208 @@ function HallOfFameContent() {
                   ))}
                 </div>
               )
+            ) : activeTab === "streak" ? (
+              /* ============================================================ */
+              /* TAB 2: WIN STREAK (Consecutive Wins Ranking)                 */
+              /* ============================================================ */
+              <div className="flex flex-col gap-6">
+                {/* Controls Toolbar: Streak Sort & Mode/Season Filters */}
+                <div className={styles.shameControlsBar}>
+                  {/* Streak Sort Switcher */}
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className={styles.filterLabel}>จัดเรียง:</span>
+                    <button
+                      type="button"
+                      onClick={() => setWinStreakSortBy("longest")}
+                      className={`${styles.shameFilterBtn} ${
+                        winStreakSortBy === "longest"
+                          ? styles.streakFilterBtnActive
+                          : styles.shameFilterBtnInactive
+                      }`}
+                    >
+                      🔥 ชนะติดกันสูงสุด
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setWinStreakSortBy("current")}
+                      className={`${styles.shameFilterBtn} ${
+                        winStreakSortBy === "current"
+                          ? styles.streakFilterBtnActive
+                          : styles.shameFilterBtnInactive
+                      }`}
+                    >
+                      ⚡ ชนะติดกันล่าสุด
+                    </button>
+                  </div>
+
+                  {/* Scope Filters: Mode and Season */}
+                  <div className="flex items-center gap-2 flex-wrap ml-auto">
+                    {/* Game Mode Filter */}
+                    <select
+                      value={winStreakModeFilter}
+                      onChange={(e) =>
+                        setWinStreakModeFilter(
+                          e.target.value as MatchMode | "ALL",
+                        )
+                      }
+                      className={styles.streakSelect}
+                      title="กรองตามโหมดเกม"
+                    >
+                      <option value="ALL">🎮 ทุกโหมด</option>
+                      <option value="TEAM_LANE">⚔️ สุ่มทีม</option>
+                      <option value="HERO_ROV">🔥 สุ่มฮีโร่ - ROV</option>
+                      <option value="HERO_MLBB">⚡ สุ่มฮีโร่ - MLBB</option>
+                    </select>
+
+                    {/* Season Filter */}
+                    <select
+                      value={String(winStreakSeasonFilter)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setWinStreakSeasonFilter(
+                          val === "all" ? "all" : Number(val),
+                        );
+                      }}
+                      className={styles.streakSelect}
+                      title="กรองตามซีซั่น"
+                    >
+                      <option value="all">🌐 ทุกซีซั่น</option>
+                      {seasonFilterOptions.map((s) => (
+                        <option key={s.id} value={String(s.id)}>
+                          🏆 {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Summary Stats Banner */}
+                <div className={styles.streakSummaryBanner}>
+                  <span className="text-emerald-400 font-sans font-bold text-xs flex items-center gap-2">
+                    <span>🔥</span>
+                    <span>
+                      พบ {winStreakRecords.length} คนที่ชนะติดต่อกัน
+                      (เรียงจากชนะเยอะสุด)
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-sans text-slate-400">
+                    {winStreakSortBy === "longest"
+                      ? "สถิติชนะรวดสูงสุด"
+                      : "กำลังชนะรวด ณ ปัจจุบัน"}
+                  </span>
+                </div>
+
+                {winStreakRecords.length === 0 ? (
+                  <div className="text-center text-slate-400 font-sans font-bold text-sm border border-dashed border-emerald-900/40 py-20 bg-slate-950/60">
+                    ✨ ยังไม่มีสถิติชนะติดต่อกันในหมวดหมู่นี้!
+                  </div>
+                ) : (
+                  <div className={styles.streakSection}>
+                    {/* Responsive Multi-Column Grid */}
+                    <div className={styles.shameGrid}>
+                      {winStreakRecords.map((record, index) => {
+                        const rank = index + 1;
+                        const displayStreak =
+                          winStreakSortBy === "current"
+                            ? record.currentStreak
+                            : record.maxStreak;
+
+                        const isTop1 = rank === 1;
+                        const streakRankTitle = isTop1
+                          ? "🔥 ราชาไร้พ่าย"
+                          : rank === 2
+                            ? "⚡ รองแชมป์มือขึ้น"
+                            : rank === 3
+                              ? "🌟 ฟอร์มร้อนแรง"
+                              : "✨ สายแบกต่อเนื่อง";
+
+                        return (
+                          <Link
+                            key={record.player.id}
+                            href={`/players/${getPlayerReadableSlug(record.player)}`}
+                            className={`${styles.streakCard} ${
+                              isTop1 ? styles.streakCardTop1 : ""
+                            }`}
+                          >
+                            {/* Full Card Background Avatar Image */}
+                            <img
+                              src={
+                                record.player.avatar ||
+                                record.player.imageURL ||
+                                `https://api.dicebear.com/9.x/pixel-art/svg?seed=${encodeURIComponent(
+                                  record.player.name,
+                                )}&backgroundColor=101016`
+                              }
+                              alt={record.player.name}
+                              className={styles.cardAvatarImage}
+                            />
+
+                            {/* Dark Emerald Gradient Overlay */}
+                            <div className={styles.streakOverlayGradient} />
+
+                            {/* Flame Badge at Top Center */}
+                            <div
+                              className={`${styles.flameBadge} ${
+                                isTop1 ? styles.flameBadgeTop1 : ""
+                              }`}
+                            >
+                              {isTop1 ? "🔥👑" : "🔥"}
+                            </div>
+
+                            {/* Card Header Badges */}
+                            <div className={styles.fameCardHeader}>
+                              <span
+                                className={`${styles.streakRankBadge} ${
+                                  isTop1 ? styles.streakRankBadgeTop1 : ""
+                                }`}
+                              >
+                                อันดับ #{rank}
+                              </span>
+                              <span className={styles.winStreakBadge}>
+                                🔥 ชนะติด {displayStreak} ตา
+                              </span>
+                            </div>
+
+                            {/* Active Hot Streak Indicator Badge */}
+                            {record.isCurrentlyWinning && (
+                              <div className={styles.activeHotStreakBadge}>
+                                ⚡ ชนะต่อเนื่อง ({record.currentStreak} ตา)
+                              </div>
+                            )}
+
+                            {/* Bottom Footer Overlay */}
+                            <div className={styles.shameCardFooter}>
+                              <h3
+                                className={`${styles.streakPlayerName} ${
+                                  /[\u0E00-\u0E7F]/.test(record.player.name)
+                                    ? styles.thaiPlayerName
+                                    : ""
+                                }`}
+                              >
+                                {record.player.name}
+                              </h3>
+
+                              <p className={styles.streakTitleBadge}>
+                                {streakRankTitle} • ชนะติด {displayStreak} ตา
+                              </p>
+
+                              {/* Secondary Career Breakdown */}
+                              <div className={styles.shameSubStats}>
+                                <span>WR {record.winrate}%</span>
+                                <span>•</span>
+                                <span>
+                                  ชนะ {record.totalWins}/{record.totalMatches}{" "}
+                                  ตา
+                                </span>
+                              </div>
+                            </div>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
             ) : activeTab === "last" ? (
               /* ============================================================ */
               /* TAB 2: HALL OF LAST (Last Place by Season / Year)            */

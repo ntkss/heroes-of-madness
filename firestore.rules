@@ -19,8 +19,60 @@ service cloud.firestore {
 
     // Players
     match /players/{playerId} {
+      function isValidAnalysisList(items, maxItemLen) {
+        return items is list &&
+          items.size() <= 5 &&
+          (items.size() < 1 || (items[0] is string && items[0].size() > 0 && items[0].size() <= maxItemLen)) &&
+          (items.size() < 2 || (items[1] is string && items[1].size() > 0 && items[1].size() <= maxItemLen)) &&
+          (items.size() < 3 || (items[2] is string && items[2].size() > 0 && items[2].size() <= maxItemLen)) &&
+          (items.size() < 4 || (items[3] is string && items[3].size() > 0 && items[3].size() <= maxItemLen)) &&
+          (items.size() < 5 || (items[4] is string && items[4].size() > 0 && items[4].size() <= maxItemLen));
+      }
+
+      function isValidTokenUsage(usage) {
+        return usage is map &&
+          usage.keys().hasOnly(['promptTokens', 'outputTokens', 'totalTokens']) &&
+          (!('promptTokens' in usage) || (usage.promptTokens is int && usage.promptTokens >= 0)) &&
+          (!('outputTokens' in usage) || (usage.outputTokens is int && usage.outputTokens >= 0)) &&
+          (!('totalTokens' in usage) || (usage.totalTokens is int && usage.totalTokens >= 0));
+      }
+
+      function isValidInsiderAnalysisMap(a) {
+        return a is map &&
+          a.keys().hasAll([
+            'summary', 'strengths', 'weaknesses', 'predictedRank',
+            'predictionReason', 'roastLine', 'generatedAt', 'dataHash'
+          ]) &&
+          a.keys().hasOnly([
+            'summary', 'strengths', 'weaknesses', 'predictedRank',
+            'predictionReason', 'roastLine', 'generatedAt', 'dataHash',
+            'model', 'totalMatchesAtGen', 'tokenUsage'
+          ]) &&
+          a.summary is string && a.summary.size() > 0 && a.summary.size() <= 1500 &&
+          isValidAnalysisList(a.strengths, 500) &&
+          isValidAnalysisList(a.weaknesses, 500) &&
+          a.predictedRank is string && a.predictedRank.size() > 0 && a.predictedRank.size() <= 200 &&
+          a.predictionReason is string && a.predictionReason.size() > 0 && a.predictionReason.size() <= 1000 &&
+          a.roastLine is string && a.roastLine.size() > 0 && a.roastLine.size() <= 600 &&
+          a.generatedAt is int && a.generatedAt > 0 &&
+          a.dataHash is string && a.dataHash.size() > 0 && a.dataHash.size() <= 128 &&
+          (!('model' in a) || (a.model is string && a.model.size() <= 80)) &&
+          (!('totalMatchesAtGen' in a) || (a.totalMatchesAtGen is int && a.totalMatchesAtGen >= 0)) &&
+          (!('tokenUsage' in a) || isValidTokenUsage(a.tokenUsage));
+      }
+
+      function isValidInsiderAnalysisUpdate() {
+        return isAuthenticated() &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['insiderAnalysis']) &&
+          'insiderAnalysis' in request.resource.data &&
+          isValidInsiderAnalysisMap(request.resource.data.insiderAnalysis) &&
+          (!('insiderAnalysis' in resource.data) || resource.data.insiderAnalysis == null ||
+            request.resource.data.insiderAnalysis.generatedAt >= resource.data.insiderAnalysis.generatedAt + 60000);
+      }
+
       allow read: if true;
-      allow write: if isAdmin();
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isValidInsiderAnalysisUpdate();
     }
 
     // Matches

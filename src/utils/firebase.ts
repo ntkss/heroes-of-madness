@@ -82,6 +82,26 @@ export interface MatchComment {
   authorAvatar?: string;
 }
 
+export interface PlayerInsiderTokenUsage {
+  promptTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+}
+
+export interface PlayerInsiderAnalysis {
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  predictedRank: string;
+  predictionReason: string;
+  roastLine: string;
+  generatedAt: number;
+  dataHash: string;
+  model?: string;
+  totalMatchesAtGen?: number;
+  tokenUsage?: PlayerInsiderTokenUsage;
+}
+
 export interface DbPlayer {
   id: string;
   name: string;
@@ -101,6 +121,7 @@ export interface DbPlayer {
   allTimeUnderdogMvpCount?: number;
   underdogComebackCount?: number;
   allTimeUnderdogComebackCount?: number;
+  insiderAnalysis?: PlayerInsiderAnalysis | null;
 }
 
 export interface SeasonPlayerStat {
@@ -820,6 +841,7 @@ export async function fetchPlayers(): Promise<DbPlayer[]> {
           underdogComebackCount: Number(data.underdogComebackCount) || 0,
           allTimeUnderdogComebackCount:
             Number(data.allTimeUnderdogComebackCount) || 0,
+          insiderAnalysis: data.insiderAnalysis || null,
         });
       });
 
@@ -2340,6 +2362,82 @@ export async function updatePlayer(
   }
 
   return newPlayer;
+}
+
+const LOCAL_INSIDER_CACHE_PREFIX = "hom_insider_cache_v1_";
+
+/**
+ * Dual-storage persistence for "คลุกวงใน" AI player analysis.
+ * Saves to Firestore `/players/{playerId}` (field `insiderAnalysis`) and synchronizes LocalStorage.
+ */
+export async function savePlayerInsiderAnalysis(
+  playerId: string,
+  analysis: PlayerInsiderAnalysis | null,
+): Promise<boolean> {
+  const cleanId = (playerId || "").trim();
+  if (!cleanId) return false;
+
+  let firestoreSaved = false;
+
+  if (db && !cleanId.toLowerCase().startsWith("local_")) {
+    try {
+      const docRef = doc(db, "players", cleanId);
+      await updateDoc(docRef, {
+        insiderAnalysis: analysis,
+      });
+      firestoreSaved = true;
+    } catch (e) {
+      console.warn(
+        `[Insider] Could not write insiderAnalysis to Firestore /players/${cleanId} (falling back to LocalStorage):`,
+        e,
+      );
+    }
+  }
+
+  // Always synchronize LocalStorage (Dual Storage fallback & instant cache)
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem(LOCAL_PLAYERS_KEY);
+      if (stored) {
+        const list = JSON.parse(stored) as DbPlayer[];
+        const updated = list.map((p) =>
+          p.id === cleanId ? { ...p, insiderAnalysis: analysis } : p,
+        );
+        localStorage.setItem(LOCAL_PLAYERS_KEY, JSON.stringify(updated));
+      }
+
+      if (analysis) {
+        localStorage.setItem(
+          `${LOCAL_INSIDER_CACHE_PREFIX}${cleanId}`,
+          JSON.stringify(analysis),
+        );
+      } else {
+        localStorage.removeItem(`${LOCAL_INSIDER_CACHE_PREFIX}${cleanId}`);
+      }
+    } catch (e) {
+      console.warn("[Insider] Could not sync LocalStorage cache:", e);
+    }
+  }
+
+  return firestoreSaved || !db;
+}
+
+/**
+ * Reads cached "คลุกวงใน" analysis from LocalStorage fallback when offline or before Firestore rule update.
+ */
+export function getLocalInsiderAnalysis(
+  playerId: string,
+): PlayerInsiderAnalysis | null {
+  if (typeof window === "undefined" || !playerId) return null;
+  try {
+    const raw = localStorage.getItem(
+      `${LOCAL_INSIDER_CACHE_PREFIX}${playerId}`,
+    );
+    if (!raw) return null;
+    return JSON.parse(raw) as PlayerInsiderAnalysis;
+  } catch {
+    return null;
+  }
 }
 
 // --- Auth & User Management Functions ---

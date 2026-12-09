@@ -8,6 +8,7 @@ import CRTOverlay from "@/components/CRTOverlay";
 import DebugBar from "@/components/DebugBar";
 import pkg from "../../../../package.json";
 import EditFighterForm from "@/components/EditFighterForm";
+import InsiderAnalysis from "@/components/InsiderAnalysis";
 import styles from "./styles.module.css";
 import {
   fetchPlayers,
@@ -19,6 +20,7 @@ import {
   DbPlayer,
   Match,
   MatchMode,
+  PlayerInsiderAnalysis,
   Season,
 } from "@/utils/firebase";
 import { useAuth } from "@/utils/AuthContext";
@@ -33,7 +35,7 @@ interface PageProps {
 
 export default function PlayerProfilePage({ params }: PageProps) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const resolvedParams = use(params);
   const playerSlug = resolvedParams.alias || resolvedParams.id || "";
 
@@ -218,6 +220,20 @@ export default function PlayerProfilePage({ params }: PageProps) {
       document.removeEventListener("visibilitychange", handleRevalidate);
     };
   }, [loadData]);
+
+  const handleAnalysisSaved = useCallback(
+    (analysis: PlayerInsiderAnalysis | null) => {
+      setPlayer((prev) =>
+        prev ? { ...prev, insiderAnalysis: analysis } : prev,
+      );
+    },
+    [],
+  );
+
+  const isRegisteredPlayer = useMemo(() => {
+    if (!player) return false;
+    return allPlayers.some((p) => p.id === player.id);
+  }, [allPlayers, player]);
 
   const handleSaveEdit = async (
     name: string,
@@ -932,6 +948,20 @@ export default function PlayerProfilePage({ params }: PageProps) {
                     )}
                   </div>
                 </div>
+
+                {/* คลุกวงใน AI Scout Analysis (below profile picture) */}
+                {isRegisteredPlayer && (
+                  <InsiderAnalysis
+                    player={player}
+                    allPlayers={allPlayers}
+                    allMatches={allMatches}
+                    seasons={seasons}
+                    activeSeasonId={activeSeasonId}
+                    isAdmin={isAdmin}
+                    user={user}
+                    onAnalysisSaved={handleAnalysisSaved}
+                  />
+                )}
 
                 <div className={styles.feedbackDossier}>
                   <span className={styles.sectionLabel}>

@@ -1,0 +1,217 @@
+@reference "../../app/globals.css";
+
+.insiderBox {
+  @apply bg-black/50 border-2 border-cyan-500/40 p-3.5 sm:p-4 flex flex-col gap-3 relative overflow-hidden;
+  box-shadow:
+    0 0 16px rgba(0, 210, 255, 0.12),
+    inset 0 0 18px rgba(0, 210, 255, 0.05);
+}
+
+.headerRow {
+  @apply flex items-center justify-between gap-2 flex-wrap border-b border-slate-800/90 pb-2;
+}
+
+.titleGroup {
+  @apply flex items-center gap-2 flex-wrap;
+}
+
+.titleText {
+  @apply font-thai text-sm sm:text-base font-extrabold text-neon-blue tracking-wide flex items-center gap-1.5;
+  text-shadow: 0 0 8px rgba(0, 210, 255, 0.45);
+}
+
+.aiBadge {
+  @apply font-pixel text-[7px] px-1.5 py-0.5 bg-cyan-500/15 text-cyan-300 border border-cyan-400/40 uppercase tracking-wider;
+}
+
+.cacheBadge {
+  @apply font-pixel text-[6.5px] px-1.5 py-0.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider;
+}
+
+.liveBadge {
+  @apply font-pixel text-[6.5px] px-1.5 py-0.5 bg-amber-500/15 text-neon-yellow border border-amber-400/40 uppercase tracking-wider;
+}
+
+.controlsGroup {
+  @apply flex items-center gap-1.5;
+}
+
+.skipBtn {
+  @apply font-thai text-[11px] font-bold px-2 py-0.5 bg-cyan-950/60 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer transition-colors;
+}
+
+.resetBtn {
+  @apply font-pixel text-[7px] px-2 py-1 bg-rose-950/50 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/50 cursor-pointer transition-colors uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed;
+}
+
+/* Loading / AI Working Running Animation */
+.loadingPanel {
+  @apply flex flex-col gap-2.5 py-2;
+}
+
+.scannerTrack {
+  @apply w-full h-1.5 bg-slate-900 border border-cyan-500/30 overflow-hidden relative;
+}
+
+.scannerProgress {
+  @apply absolute inset-0 w-full h-full opacity-0 pointer-events-none;
+}
+
+.scannerBeam {
+  @apply h-full w-2/5 bg-gradient-to-r from-transparent via-neon-blue to-neon-yellow;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scannerBeam {
+    animation: insiderScan 1.3s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes insiderScan {
+  from {
+    transform: translateX(-20%);
+  }
+  to {
+    transform: translateX(170%);
+  }
+}
+
+.runningStatusLine {
+  @apply font-thai text-xs sm:text-sm text-cyan-200 flex items-center gap-2;
+}
+
+.pulseDot {
+  @apply w-2 h-2 rounded-full bg-neon-blue shrink-0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pulseDot {
+    animation: insiderDotPulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes insiderDotPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.tickerViewport {
+  @apply overflow-hidden border border-slate-800/80 bg-slate-950/70 px-2.5 py-1;
+}
+
+.tickerText {
+  @apply font-mono text-[10px] text-slate-400 whitespace-nowrap block;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tickerText {
+    animation: insiderTicker 9s linear infinite;
+  }
+}
+
+@keyframes insiderTicker {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-45%);
+  }
+}
+
+/* Future Rank Prediction Highlight */
+.predictionBox {
+  @apply bg-gradient-to-r from-amber-950/45 via-yellow-950/30 to-slate-950/70 border border-amber-400/50 p-2.5 sm:p-3 flex flex-col gap-1;
+  box-shadow: 0 0 12px rgba(255, 210, 0, 0.08);
+}
+
+.predictionHeader {
+  @apply flex items-center justify-between gap-2 flex-wrap;
+}
+
+.predictionLabel {
+  @apply font-thai text-[11px] font-bold text-amber-300 uppercase tracking-wide;
+}
+
+.predictionRankBadge {
+  @apply font-thai text-xs sm:text-sm font-extrabold text-neon-yellow bg-black/50 border border-amber-400/40 px-2 py-0.5;
+  text-shadow: 0 0 8px rgba(255, 210, 0, 0.35);
+}
+
+.predictionReason {
+  @apply font-thai text-xs text-amber-100/90 leading-relaxed;
+}
+
+/* Main Commentary */
+.summaryText {
+  @apply font-thai text-xs sm:text-[13.5px] text-slate-100 leading-relaxed whitespace-pre-line;
+}
+
+.roastQuote {
+  @apply bg-gradient-to-r from-fuchsia-950/40 via-purple-950/30 to-slate-950/60 border-l-4 border-neon-red px-3 py-2 font-thai text-xs sm:text-[13px] font-semibold text-rose-200 italic leading-relaxed;
+}
+
+/* Strengths & Weaknesses Grid */
+.swGrid {
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-2.5;
+}
+
+.strengthBox {
+  @apply bg-emerald-950/20 border border-emerald-500/35 p-2.5 flex flex-col gap-1.5;
+}
+
+.weaknessBox {
+  @apply bg-rose-950/20 border border-rose-500/35 p-2.5 flex flex-col gap-1.5;
+}
+
+.swTitleStrength {
+  @apply font-thai text-xs font-extrabold text-emerald-400 flex items-center gap-1;
+}
+
+.swTitleWeakness {
+  @apply font-thai text-xs font-extrabold text-rose-400 flex items-center gap-1;
+}
+
+.swList {
+  @apply flex flex-col gap-1 font-thai text-[11.5px] sm:text-xs text-slate-200 leading-snug;
+}
+
+.swItem {
+  @apply flex items-start gap-1.5;
+}
+
+.cursor {
+  @apply inline-block w-1.5 h-3.5 bg-neon-blue align-middle ml-0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cursor {
+    animation: insiderCursorBlink 0.8s steps(2, start) infinite;
+  }
+}
+
+@keyframes insiderCursorBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.metaFooter {
+  @apply flex items-center justify-between gap-2 flex-wrap border-t border-slate-800/80 pt-2 text-[10px] font-mono text-slate-500;
+}
+
+.errorBox {
+  @apply bg-slate-950/80 border border-amber-500/40 p-3 font-thai text-xs text-amber-200/90 flex flex-col gap-1.5;
+}

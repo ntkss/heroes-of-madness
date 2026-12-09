@@ -125,7 +125,7 @@ export default function PlayerCard({
     !isChampion && isLastPlace ? lastPlaceSeasons?.length || 0 : 0;
   const lastPlaceImageStyle: React.CSSProperties | undefined =
     lastPlaceCount === 1
-      ? { filter: "grayscale(70%) brightness(0.92) contrast(1.04)" }
+      ? { filter: "grayscale(90%) brightness(0.88) contrast(1.08)" }
       : lastPlaceCount === 2
         ? { filter: "grayscale(100%) brightness(0.68) contrast(1.25)" }
         : lastPlaceCount >= 3

@@ -602,3 +602,158 @@ export function computeLosingStreaks(
 
   return filtered;
 }
+
+/**
+ * Record representing a player's winning streak metrics in Hall of Win Streak
+ */
+export interface WinningStreakRecord {
+  player: DbPlayer;
+  maxStreak: number;
+  currentStreak: number;
+  totalMatches: number;
+  totalWins: number;
+  winrate: number;
+  maxStreakStart?: number;
+  maxStreakEnd?: number;
+  lastPlayedAt?: number;
+  isCurrentlyWinning: boolean;
+}
+
+/**
+ * Computes consecutive winning streaks for all players from match history.
+ * Sorts descending so players with the highest win streaks are at the top.
+ */
+export function computeWinningStreaks(
+  matches: Match[],
+  players: DbPlayer[],
+  options?: ComputeLosingStreaksOptions,
+): WinningStreakRecord[] {
+  const mode = options?.mode || "ALL";
+  const seasonId = options?.seasonId || "all";
+  const sortBy = options?.sortBy || "longest";
+  const minStreak = options?.minStreak ?? 2;
+
+  const validMatches = matches.filter((m) => {
+    if (!m.winner || (m.winner !== "teamA" && m.winner !== "teamB")) {
+      return false;
+    }
+    if (mode !== "ALL" && (m.mode || "TEAM_LANE") !== mode) {
+      return false;
+    }
+    if (seasonId !== "all" && Number(m.seasonId) !== Number(seasonId)) {
+      return false;
+    }
+    return true;
+  });
+
+  const records: WinningStreakRecord[] = [];
+
+  for (const player of players) {
+    const playerParticipations: { createdAt: number; won: boolean }[] = [];
+
+    for (const m of validMatches) {
+      const inTeamA = (m.teamA || []).some((idOrName) =>
+        matchesPlayer(idOrName, player.id, players),
+      );
+      const inTeamB = (m.teamB || []).some((idOrName) =>
+        matchesPlayer(idOrName, player.id, players),
+      );
+
+      if (inTeamA) {
+        playerParticipations.push({
+          createdAt: m.createdAt || 0,
+          won: m.winner === "teamA",
+        });
+      } else if (inTeamB) {
+        playerParticipations.push({
+          createdAt: m.createdAt || 0,
+          won: m.winner === "teamB",
+        });
+      }
+    }
+
+    if (playerParticipations.length === 0) continue;
+
+    // Sort chronologically (oldest to newest)
+    playerParticipations.sort((a, b) => a.createdAt - b.createdAt);
+
+    let currentStreak = 0;
+    let maxStreak = 0;
+    let maxStreakStart: number | undefined;
+    let maxStreakEnd: number | undefined;
+    let tempStreakStart: number | undefined;
+
+    for (const match of playerParticipations) {
+      if (match.won) {
+        currentStreak++;
+        if (currentStreak === 1) {
+          tempStreakStart = match.createdAt;
+        }
+        if (currentStreak > maxStreak) {
+          maxStreak = currentStreak;
+          maxStreakStart = tempStreakStart;
+          maxStreakEnd = match.createdAt;
+        }
+      } else {
+        currentStreak = 0;
+        tempStreakStart = undefined;
+      }
+    }
+
+    const totalMatches = playerParticipations.length;
+    const totalWins = playerParticipations.filter((p) => p.won).length;
+    const winrate =
+      totalMatches > 0 ? Math.round((totalWins / totalMatches) * 100) : 0;
+    const lastPlayedAt =
+      playerParticipations[playerParticipations.length - 1]?.createdAt;
+
+    records.push({
+      player,
+      maxStreak,
+      currentStreak,
+      totalMatches,
+      totalWins,
+      winrate,
+      maxStreakStart,
+      maxStreakEnd,
+      lastPlayedAt,
+      isCurrentlyWinning: currentStreak > 0,
+    });
+  }
+
+  let filtered = records.filter((r) =>
+    sortBy === "current"
+      ? r.currentStreak >= minStreak
+      : r.maxStreak >= minStreak,
+  );
+
+  if (filtered.length === 0 && minStreak > 1) {
+    filtered = records.filter((r) =>
+      sortBy === "current" ? r.currentStreak >= 1 : r.maxStreak >= 1,
+    );
+  }
+
+  filtered.sort((a, b) => {
+    if (sortBy === "current") {
+      if (b.currentStreak !== a.currentStreak) {
+        return b.currentStreak - a.currentStreak;
+      }
+      if (b.maxStreak !== a.maxStreak) {
+        return b.maxStreak - a.maxStreak;
+      }
+    } else {
+      if (b.maxStreak !== a.maxStreak) {
+        return b.maxStreak - a.maxStreak;
+      }
+      if (b.currentStreak !== a.currentStreak) {
+        return b.currentStreak - a.currentStreak;
+      }
+    }
+    if (b.totalWins !== a.totalWins) {
+      return b.totalWins - a.totalWins;
+    }
+    return b.winrate - a.winrate;
+  });
+
+  return filtered;
+}

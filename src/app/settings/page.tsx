@@ -26,6 +26,9 @@ import {
   DEFAULT_BADGE_CONFIG,
   fetchBadgeConfig,
   saveBadgeConfig,
+  fetchAiSystemConfig,
+  saveAiSystemConfig,
+  clearAllInsiderCache,
 } from "@/utils/firebase";
 import { useAuth } from "@/utils/AuthContext";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
@@ -34,7 +37,14 @@ import styles from "./styles.module.css";
 export default function SettingsPage() {
   const { user: currentAdmin, isAdmin, loading: authLoading } = useAuth();
   const [settingsTab, setSettingsTab] = useState<
-    "ranks" | "users" | "seasons" | "line" | "migration" | "badges" | "pwa"
+    | "ranks"
+    | "users"
+    | "seasons"
+    | "line"
+    | "ai"
+    | "migration"
+    | "badges"
+    | "pwa"
   >("ranks");
   const activeTab = !isAdmin ? "pwa" : settingsTab;
   const [users, setUsers] = useState<DbUser[]>([]);
@@ -53,6 +63,13 @@ export default function SettingsPage() {
 
   const [lineGroupId, setLineGroupId] = useState("");
   const [lineEnabled, setLineEnabled] = useState(false);
+
+  const [aiEnabled, setAiEnabled] = useState(true);
+  const [aiDisabledReason, setAiDisabledReason] = useState("");
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiCacheClearing, setAiCacheClearing] = useState(false);
+  const [aiSuccess, setAiSuccess] = useState("");
+  const [aiError, setAiError] = useState("");
 
   const [badgeConfigState, setBadgeConfigState] =
     useState<BadgeConfig>(DEFAULT_BADGE_CONFIG);
@@ -174,6 +191,10 @@ export default function SettingsPage() {
 
       const bCfg = await fetchBadgeConfig();
       setBadgeConfigState(bCfg);
+
+      const aiCfg = await fetchAiSystemConfig();
+      setAiEnabled(aiCfg.enabled);
+      setAiDisabledReason(aiCfg.disabledReason || "");
     };
     loadConfig();
   }, [isAdmin]);
@@ -305,6 +326,81 @@ export default function SettingsPage() {
       setLineError(errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleToggleAiSwitch = async (nextEnabled: boolean) => {
+    setAiError("");
+    setAiSuccess("");
+    setAiEnabled(nextEnabled);
+    setAiSaving(true);
+    try {
+      const ok = await saveAiSystemConfig({
+        enabled: nextEnabled,
+        disabledReason: aiDisabledReason,
+      });
+      if (ok) {
+        setAiSuccess(
+          nextEnabled
+            ? "เปิดระบบ AI Insight (คลุกวงใน) เรียบร้อยแล้ว"
+            : "ปิดระบบ AI Insight (คลุกวงใน) ชั่วคราวเรียบร้อยแล้ว",
+        );
+      } else {
+        setAiError("ไม่สามารถบันทึกการตั้งค่า AI Insight ได้");
+      }
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAiSaving(false);
+    }
+  };
+
+  const handleSaveAiSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleToggleAiSwitch(aiEnabled);
+  };
+
+  const handleClearAllAiCache = async () => {
+    const confirmed = window.confirm(
+      "ต้องการล้างแคช AI Insight (คลุกวงใน) ของผู้เล่นทุกคนทั้งระบบใช่หรือไม่?\n\nระบบจะล้างข้อมูลใน Firestore (/players/*), Server Memory Cache และ LocalStorage (ผู้ใช้ที่ล็อกอินจะวิเคราะห์ใหม่เมื่อเข้าหน้าโปรไฟล์ถัดไป)",
+    );
+    if (!confirmed) return;
+
+    setAiError("");
+    setAiSuccess("");
+    setAiCacheClearing(true);
+    try {
+      const headers: Record<string, string> = {};
+      if (currentAdmin) {
+        try {
+          const idToken = await currentAdmin.getIdToken();
+          if (idToken) headers.Authorization = `Bearer ${idToken}`;
+        } catch {
+          // Proceed; server checks token when Firebase is configured
+        }
+      }
+
+      const [clientRes, apiRes] = await Promise.all([
+        clearAllInsiderCache(),
+        fetch("/api/insider", { method: "DELETE", headers }),
+      ]);
+
+      if (!apiRes.ok) {
+        const errBody = (await apiRes.json().catch(() => ({}))) as {
+          message?: string;
+        };
+        throw new Error(errBody.message || "ไม่สามารถล้างแคชบนเซิร์ฟเวอร์ได้");
+      }
+
+      setAiSuccess(
+        `ล้าง AI Cache ทั้งระบบสำเร็จ (ล้างข้อมูลผู้เล่น ${clientRes.clearedCount} รายการ)`,
+      );
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "ล้าง AI Cache ไม่สำเร็จ",
+      );
+    } finally {
+      setAiCacheClearing(false);
     }
   };
 
@@ -474,6 +570,19 @@ export default function SettingsPage() {
                     }`}
                   >
                     💬 LINE CHATBOT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsTab("ai");
+                    }}
+                    className={`${styles.tabBtn} ${
+                      activeTab === "ai"
+                        ? styles.tabBtnActive
+                        : styles.tabBtnInactive
+                    }`}
+                  >
+                    🤖 AI INSIGHT
                   </button>
                   <button
                     type="button"
@@ -1653,6 +1762,128 @@ export default function SettingsPage() {
                     className={styles.resetBtn}
                   >
                     🔄 RESET TO DEFAULTS
+                  </button>
+                </div>
+              </form>
+            ) : activeTab === "ai" ? (
+              <form onSubmit={handleSaveAiSettings} className={styles.form}>
+                <div className={styles.formSection}>
+                  <div className={styles.aiSwitchCard}>
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <label
+                        htmlFor="ai-insight-switch"
+                        className="font-thai text-sm font-bold text-slate-100 cursor-pointer flex items-center gap-2"
+                      >
+                        <span>เปิดใช้งานระบบ AI Insight (คลุกวงใน)</span>
+                        <span
+                          className={`font-pixel text-[8px] px-1.5 py-0.5 border ${
+                            aiEnabled
+                              ? "text-neon-blue border-neon-blue/40 bg-neon-blue/10"
+                              : "text-rose-400 border-rose-500/40 bg-rose-950/40"
+                          }`}
+                        >
+                          {aiEnabled ? "ONLINE" : "DISABLED"}
+                        </span>
+                      </label>
+                      <span className="font-thai text-xs text-slate-400 leading-relaxed">
+                        ใช้ปิดระบบ AI วิเคราะห์ผู้เล่นบนหน้า /players/[slug]
+                        และบล็อก API <code>/api/insider</code>{" "}
+                        ทันทีเมื่อระบบมีปัญหาหรือโควตาเต็ม
+                      </span>
+                    </div>
+
+                    <input
+                      id="ai-insight-switch"
+                      type="checkbox"
+                      role="switch"
+                      {...({ switch: "" } as Record<string, string>)}
+                      checked={aiEnabled}
+                      onChange={(e) => {
+                        void handleToggleAiSwitch(e.target.checked);
+                      }}
+                      disabled={aiSaving}
+                      className={styles.aiSwitchInput}
+                    />
+                  </div>
+
+                  <div
+                    className={styles.inputWrapperFull}
+                    style={{ marginTop: "1rem" }}
+                  >
+                    <label
+                      htmlFor="ai-disabled-reason"
+                      className={styles.inputLabel}
+                    >
+                      หมายเหตุเมื่อปิดระบบ (Optional)
+                    </label>
+                    <input
+                      id="ai-disabled-reason"
+                      type="text"
+                      value={aiDisabledReason}
+                      onChange={(e) => setAiDisabledReason(e.target.value)}
+                      placeholder="เช่น ปิดปรับปรุงชั่วคราว หรือ โควตา Gemini เต็ม"
+                      maxLength={140}
+                      className={styles.inputDefault}
+                      disabled={aiSaving}
+                    />
+                    <span className={styles.inputHelpText}>
+                      การสลับสวิตช์จะบันทึกทันที
+                      หรือกดปุ่มด้านล่างเพื่อบันทึกหมายเหตุเพิ่มเติม
+                    </span>
+                  </div>
+                </div>
+
+                {aiError && (
+                  <div className={styles.statusError}>⚠️ {aiError}</div>
+                )}
+                {aiSuccess && (
+                  <div className={styles.statusSuccess}>✅ {aiSuccess}</div>
+                )}
+
+                <div className={styles.formActions}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiDisabledReason("");
+                      void handleToggleAiSwitch(true);
+                    }}
+                    disabled={aiSaving}
+                    className={styles.resetBtn}
+                  >
+                    เปิดใช้งาน (DEFAULT)
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={aiSaving || aiCacheClearing}
+                    className={styles.applyBtn}
+                  >
+                    {aiSaving ? "SAVING..." : "SAVE AI SETTINGS"}
+                  </button>
+                </div>
+
+                {/* Admin-only Clear All AI Cache Section */}
+                <div className="border-t border-slate-800 pt-5 mt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="font-thai text-sm font-bold text-rose-300">
+                      ล้างแคช AI Insight ทั้งระบบ (Clear All AI Cache)
+                    </span>
+                    <span className="font-thai text-xs text-slate-400">
+                      ลบข้อมูล <code>insiderAnalysis</code>{" "}
+                      ของผู้เล่นทุกคนออกจาก Firestore, Server Cache และ
+                      LocalStorage (อายุ cache ปกติ 5 วัน)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleClearAllAiCache();
+                    }}
+                    disabled={aiCacheClearing || aiSaving}
+                    className="font-pixel text-[8.5px] text-rose-200 bg-rose-950/70 hover:bg-rose-600 hover:text-white border border-rose-500/60 px-4 py-2.5 transition-colors cursor-pointer uppercase font-bold disabled:opacity-50 shrink-0"
+                  >
+                    {aiCacheClearing
+                      ? "CLEARING CACHE..."
+                      : "🗑️ CLEAR ALL AI CACHE"}
                   </button>
                 </div>
               </form>

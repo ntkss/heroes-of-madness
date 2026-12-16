@@ -82,6 +82,26 @@ export interface MatchComment {
   authorAvatar?: string;
 }
 
+export interface PlayerInsiderTokenUsage {
+  promptTokens?: number;
+  outputTokens?: number;
+  totalTokens?: number;
+}
+
+export interface PlayerInsiderAnalysis {
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  predictedRank: string;
+  predictionReason: string;
+  roastLine: string;
+  generatedAt: number;
+  dataHash: string;
+  model?: string;
+  totalMatchesAtGen?: number;
+  tokenUsage?: PlayerInsiderTokenUsage;
+}
+
 export interface DbPlayer {
   id: string;
   name: string;
@@ -101,6 +121,7 @@ export interface DbPlayer {
   allTimeUnderdogMvpCount?: number;
   underdogComebackCount?: number;
   allTimeUnderdogComebackCount?: number;
+  insiderAnalysis?: PlayerInsiderAnalysis | null;
 }
 
 export interface SeasonPlayerStat {
@@ -232,8 +253,19 @@ export const DEFAULT_LINE_CONFIG: LineConfig = {
   enabled: false,
 };
 
+export interface AiSystemConfig {
+  enabled: boolean;
+  updatedAt?: number;
+  disabledReason?: string;
+}
+
+export const DEFAULT_AI_SYSTEM_CONFIG: AiSystemConfig = {
+  enabled: true,
+};
+
 const LOCAL_CONFIG_KEY = "mlbb_generator_rank_config";
 const LOCAL_LINE_CONFIG_KEY = "mlbb_generator_line_config";
+const LOCAL_AI_CONFIG_KEY = "mlbb_generator_ai_config";
 
 // Check if all essential Firebase variables are defined in the environment
 export const isFirebaseConfigured = !!(
@@ -820,6 +852,7 @@ export async function fetchPlayers(): Promise<DbPlayer[]> {
           underdogComebackCount: Number(data.underdogComebackCount) || 0,
           allTimeUnderdogComebackCount:
             Number(data.allTimeUnderdogComebackCount) || 0,
+          insiderAnalysis: data.insiderAnalysis || null,
         });
       });
 
@@ -1398,6 +1431,85 @@ export async function saveLineConfig(config: LineConfig): Promise<boolean> {
     return true;
   }
   return false;
+}
+
+// Fetch AI Insight kill-switch configuration (defaults to enabled: true)
+export async function fetchAiSystemConfig(): Promise<AiSystemConfig> {
+  if (db) {
+    try {
+      const configRef = doc(db, "config", "aiSystem");
+      const docSnap = await getDoc(configRef);
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        const config: AiSystemConfig = {
+          enabled: data.enabled ?? true,
+          updatedAt:
+            typeof data.updatedAt === "number" ? data.updatedAt : undefined,
+          disabledReason:
+            typeof data.disabledReason === "string" ? data.disabledReason : "",
+        };
+        if (typeof window !== "undefined") {
+          localStorage.setItem(LOCAL_AI_CONFIG_KEY, JSON.stringify(config));
+        }
+        return config;
+      }
+      return DEFAULT_AI_SYSTEM_CONFIG;
+    } catch (e) {
+      console.error(
+        "Error fetching AI system config from Firestore, switching to LocalStorage:",
+        e,
+      );
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    const stored = localStorage.getItem(LOCAL_AI_CONFIG_KEY);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as AiSystemConfig;
+        return {
+          enabled: parsed.enabled ?? true,
+          updatedAt: parsed.updatedAt,
+          disabledReason: parsed.disabledReason || "",
+        };
+      } catch {
+        return DEFAULT_AI_SYSTEM_CONFIG;
+      }
+    }
+  }
+  return DEFAULT_AI_SYSTEM_CONFIG;
+}
+
+// Save AI Insight kill-switch configuration (Admin only on Firestore, synced to LocalStorage)
+export async function saveAiSystemConfig(
+  config: AiSystemConfig,
+): Promise<boolean> {
+  const payload: AiSystemConfig = {
+    enabled: Boolean(config.enabled),
+    updatedAt: Date.now(),
+    disabledReason: (config.disabledReason || "").trim().slice(0, 140),
+  };
+
+  let firestoreSaved = false;
+  if (db) {
+    try {
+      const configRef = doc(db, "config", "aiSystem");
+      await setDoc(configRef, payload);
+      firestoreSaved = true;
+    } catch (e) {
+      console.error(
+        "Error saving AI system config to Firestore, saving to LocalStorage instead:",
+        e,
+      );
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    localStorage.setItem(LOCAL_AI_CONFIG_KEY, JSON.stringify(payload));
+    window.dispatchEvent(new Event("ai-config-updated"));
+    return firestoreSaved || !db;
+  }
+  return firestoreSaved;
 }
 
 // Upload matchup screenshot to Firebase Storage
@@ -2340,6 +2452,162 @@ export async function updatePlayer(
   }
 
   return newPlayer;
+}
+
+const LOCAL_INSIDER_CACHE_PREFIX = "hom_insider_cache_v1_";
+
+/**
+ * Dual-storage persistence for "คลุกวงใน" AI player analysis.
+ * Saves to Firestore `/players/{playerId}` (field `insiderAnalysis`) and synchronizes LocalStorage.
+ */
+export async function savePlayerInsiderAnalysis(
+  playerId: string,
+  analysis: PlayerInsiderAnalysis | null,
+  options: { syncFirestore?: boolean } = {},
+): Promise<boolean> {
+  const cleanId = (playerId || "").trim();
+  if (!cleanId) return false;
+
+  const shouldSyncFirestore = options.syncFirestore ?? true;
+  let firestoreSaved = false;
+
+  if (
+    shouldSyncFirestore &&
+    db &&
+    !cleanId.toLowerCase().startsWith("local_")
+  ) {
+    try {
+      const docRef = doc(db, "players", cleanId);
+      await updateDoc(docRef, {
+        insiderAnalysis: analysis,
+      });
+      firestoreSaved = true;
+    } catch (e) {
+      console.warn(
+        `[Insider] Could not write insiderAnalysis to Firestore /players/${cleanId} (falling back to LocalStorage):`,
+        e,
+      );
+    }
+  }
+
+  // Always synchronize LocalStorage (Dual Storage fallback & instant cache)
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem(LOCAL_PLAYERS_KEY);
+      if (stored) {
+        const list = JSON.parse(stored) as DbPlayer[];
+        const updated = list.map((p) =>
+          p.id === cleanId ? { ...p, insiderAnalysis: analysis } : p,
+        );
+        localStorage.setItem(LOCAL_PLAYERS_KEY, JSON.stringify(updated));
+      }
+
+      if (analysis) {
+        localStorage.setItem(
+          `${LOCAL_INSIDER_CACHE_PREFIX}${cleanId}`,
+          JSON.stringify(analysis),
+        );
+      } else {
+        localStorage.removeItem(`${LOCAL_INSIDER_CACHE_PREFIX}${cleanId}`);
+      }
+    } catch (e) {
+      console.warn("[Insider] Could not sync LocalStorage cache:", e);
+    }
+  }
+
+  return firestoreSaved || !db;
+}
+
+/**
+ * Reads cached "คลุกวงใน" analysis from LocalStorage fallback when offline or before Firestore rule update.
+ */
+export function getLocalInsiderAnalysis(
+  playerId: string,
+): PlayerInsiderAnalysis | null {
+  if (typeof window === "undefined" || !playerId) return null;
+  try {
+    const raw = localStorage.getItem(
+      `${LOCAL_INSIDER_CACHE_PREFIX}${playerId}`,
+    );
+    if (!raw) return null;
+    return JSON.parse(raw) as PlayerInsiderAnalysis;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Clears all AI insider analysis caches across Firestore `/players/*` and LocalStorage (Admin only).
+ */
+export async function clearAllInsiderCache(): Promise<{
+  clearedCount: number;
+  firestoreCleared: boolean;
+}> {
+  let clearedCount = 0;
+  let firestoreCleared = false;
+
+  if (db) {
+    try {
+      const playersSnap = await getDocs(collection(db, "players"));
+      const batch = writeBatch(db);
+      let batchHasOps = false;
+
+      playersSnap.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (
+          data.insiderAnalysis !== undefined &&
+          data.insiderAnalysis !== null
+        ) {
+          batch.update(docSnap.ref, { insiderAnalysis: null });
+          clearedCount++;
+          batchHasOps = true;
+        }
+      });
+
+      if (batchHasOps) {
+        await batch.commit();
+      }
+      firestoreCleared = true;
+    } catch (e) {
+      console.error("[Insider] Error clearing Firestore AI caches:", e);
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem(LOCAL_PLAYERS_KEY);
+      if (stored) {
+        const list = JSON.parse(stored) as DbPlayer[];
+        let localRemoved = 0;
+        const cleaned = list.map((p) => {
+          if (p.insiderAnalysis) {
+            localRemoved++;
+            return { ...p, insiderAnalysis: null };
+          }
+          return p;
+        });
+        localStorage.setItem(LOCAL_PLAYERS_KEY, JSON.stringify(cleaned));
+        if (!db) clearedCount = localRemoved;
+      }
+
+      const keysToDelete: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (
+          k &&
+          (k.startsWith(LOCAL_INSIDER_CACHE_PREFIX) ||
+            k.startsWith("hom_insider_cd_v1_"))
+        ) {
+          keysToDelete.push(k);
+        }
+      }
+      keysToDelete.forEach((k) => localStorage.removeItem(k));
+    } catch (e) {
+      console.warn("[Insider] Error clearing LocalStorage AI caches:", e);
+    }
+  }
+
+  return { clearedCount, firestoreCleared: firestoreCleared || !db };
 }
 
 // --- Auth & User Management Functions ---

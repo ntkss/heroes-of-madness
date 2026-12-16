@@ -1,0 +1,217 @@
+@reference "../../app/globals.css";
+
+.insiderSection {
+  @apply border-t border-slate-800/80 pt-4 flex flex-col gap-3.5;
+}
+
+.headerRow {
+  @apply flex items-center justify-between gap-2 flex-wrap;
+}
+
+.titleGroup {
+  @apply flex items-center gap-2.5;
+}
+
+.titleText {
+  @apply font-thai text-[15px] sm:text-base font-bold text-slate-50 tracking-normal flex items-center gap-2;
+  text-wrap: balance;
+}
+
+.statusDotCached {
+  @apply w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0;
+}
+
+.statusDotLive {
+  @apply w-1.5 h-1.5 rounded-full bg-neon-blue shrink-0;
+}
+
+.statusMeta {
+  @apply font-thai text-xs text-slate-400;
+}
+
+.controlsGroup {
+  @apply flex items-center gap-2;
+}
+
+.textActionBtn {
+  @apply inline-flex items-center gap-1 font-thai text-xs font-medium text-slate-400 hover:text-slate-100 px-1.5 py-0.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-neon-yellow focus-visible:outline-offset-2;
+}
+
+.resetActionBtn {
+  @apply inline-flex items-center gap-1 font-thai text-xs font-medium text-slate-400 hover:text-neon-yellow px-1.5 py-0.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-neon-yellow focus-visible:outline-offset-2;
+}
+
+/* Loading / AI Working Running Animation */
+.loadingPanel {
+  @apply flex flex-col gap-2 py-1;
+}
+
+.scannerTrack {
+  @apply w-full h-0.5 bg-slate-800/90 overflow-hidden relative;
+}
+
+.scannerProgress {
+  @apply absolute inset-0 w-full h-full opacity-0 pointer-events-none;
+}
+
+.scannerBeam {
+  @apply h-full w-2/5 bg-gradient-to-r from-transparent via-neon-blue to-neon-yellow;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .scannerBeam {
+    animation: insiderScan 1.3s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes insiderScan {
+  from {
+    transform: translateX(-20%);
+  }
+  to {
+    transform: translateX(170%);
+  }
+}
+
+.runningStatusLine {
+  @apply font-thai text-[13px] text-slate-200 flex items-center gap-2;
+}
+
+.pulseDot {
+  @apply w-1.5 h-1.5 rounded-full bg-neon-blue shrink-0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pulseDot {
+    animation: insiderDotPulse 1s ease-in-out infinite;
+  }
+}
+
+@keyframes insiderDotPulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+.tickerViewport {
+  @apply overflow-hidden py-0.5;
+}
+
+.tickerText {
+  @apply font-mono text-[11px] text-slate-500 whitespace-nowrap block tabular-nums;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tickerText {
+    animation: insiderTicker 9s linear infinite;
+  }
+}
+
+@keyframes insiderTicker {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-45%);
+  }
+}
+
+/* Future Rank Prediction — forums/[slug] readable sans, zero text effects */
+.predictionBlock {
+  @apply flex flex-col gap-1;
+}
+
+.predictionTop {
+  @apply flex items-baseline justify-between gap-2 flex-wrap;
+}
+
+.predictionLabel {
+  @apply font-thai text-xs font-medium text-slate-400;
+}
+
+.predictionRank {
+  @apply font-thai text-[15px] sm:text-base font-bold text-neon-yellow tabular-nums;
+}
+
+.predictionReason {
+  @apply font-thai text-[13.5px] sm:text-sm text-slate-300 leading-relaxed;
+}
+
+/* Main Commentary — matched to forums/[slug] body readability */
+.summaryText {
+  @apply font-thai text-[15px] sm:text-[15.5px] text-slate-200 leading-[1.75] whitespace-pre-line;
+  word-break: break-word;
+}
+
+/* Strengths & Weaknesses */
+.swGrid {
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1;
+}
+
+.swColumn {
+  @apply flex flex-col gap-1.5;
+}
+
+.swHeading {
+  @apply font-thai text-[13px] font-bold text-slate-100 flex items-center gap-1.5;
+}
+
+.dotStrength {
+  @apply w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0;
+}
+
+.dotWeakness {
+  @apply w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0;
+}
+
+.swList {
+  @apply flex flex-col gap-1.5 font-thai text-[13px] sm:text-[13.5px] text-slate-300 leading-relaxed;
+}
+
+.swItem {
+  @apply flex items-start gap-2;
+}
+
+.swBullet {
+  @apply text-slate-500 shrink-0 select-none;
+}
+
+.roastQuote {
+  @apply border-l border-slate-700 pl-3 font-thai text-[13.5px] sm:text-sm text-slate-300 italic leading-relaxed;
+}
+
+.cursor {
+  @apply inline-block w-1.5 h-3.5 bg-neon-blue align-middle ml-0.5;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cursor {
+    animation: insiderCursorBlink 0.8s steps(2, start) infinite;
+  }
+}
+
+@keyframes insiderCursorBlink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+.metaFooter {
+  @apply flex items-center justify-between gap-2 flex-wrap pt-1 text-xs font-thai text-slate-500 tabular-nums;
+}
+
+.errorNotice {
+  @apply font-thai text-[13px] text-amber-300/90 flex items-center justify-between gap-2 flex-wrap py-1;
+}

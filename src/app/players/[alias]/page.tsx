@@ -8,17 +8,22 @@ import CRTOverlay from "@/components/CRTOverlay";
 import DebugBar from "@/components/DebugBar";
 import pkg from "../../../../package.json";
 import EditFighterForm from "@/components/EditFighterForm";
+import InsiderAnalysis from "@/components/InsiderAnalysis";
 import styles from "./styles.module.css";
 import {
   fetchPlayers,
   fetchAllMatches,
   fetchSeasons,
   fetchSeasonConfig,
+  fetchAiSystemConfig,
   updatePlayer,
   getPlayerReadableSlug,
+  AiSystemConfig,
+  DEFAULT_AI_SYSTEM_CONFIG,
   DbPlayer,
   Match,
   MatchMode,
+  PlayerInsiderAnalysis,
   Season,
 } from "@/utils/firebase";
 import { useAuth } from "@/utils/AuthContext";
@@ -33,7 +38,7 @@ interface PageProps {
 
 export default function PlayerProfilePage({ params }: PageProps) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const resolvedParams = use(params);
   const playerSlug = resolvedParams.alias || resolvedParams.id || "";
 
@@ -54,6 +59,9 @@ export default function PlayerProfilePage({ params }: PageProps) {
     date: number;
   } | null>(null);
   const [allMatches, setAllMatches] = useState<Match[]>([]);
+  const [aiConfig, setAiConfig] = useState<AiSystemConfig>(
+    DEFAULT_AI_SYSTEM_CONFIG,
+  );
 
   // Lock page scrollbar when fullscreen image lightbox is open
   useEffect(() => {
@@ -94,15 +102,18 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
   const loadData = useCallback(async () => {
     try {
-      const [players, matches, archiveSeasons, seasonCfg] = await Promise.all([
-        fetchPlayers(),
-        fetchAllMatches(),
-        fetchSeasons(),
-        fetchSeasonConfig(),
-      ]);
+      const [players, matches, archiveSeasons, seasonCfg, aiCfg] =
+        await Promise.all([
+          fetchPlayers(),
+          fetchAllMatches(),
+          fetchSeasons(),
+          fetchSeasonConfig(),
+          fetchAiSystemConfig(),
+        ]);
 
       setAllPlayers(players);
       setSeasons(archiveSeasons);
+      setAiConfig(aiCfg);
       if (seasonCfg?.activeSeasonId) {
         setActiveSeasonId(seasonCfg.activeSeasonId);
       }
@@ -144,19 +155,20 @@ export default function PlayerProfilePage({ params }: PageProps) {
     let isMounted = true;
     const initData = async () => {
       try {
-        const [players, matches, archiveSeasons, seasonCfg] = await Promise.all(
-          [
+        const [players, matches, archiveSeasons, seasonCfg, aiCfg] =
+          await Promise.all([
             fetchPlayers(),
             fetchAllMatches(),
             fetchSeasons(),
             fetchSeasonConfig(),
-          ],
-        );
+            fetchAiSystemConfig(),
+          ]);
 
         if (!isMounted) return;
 
         setAllPlayers(players);
         setSeasons(archiveSeasons);
+        setAiConfig(aiCfg);
         if (seasonCfg?.activeSeasonId) {
           setActiveSeasonId(seasonCfg.activeSeasonId);
         }
@@ -213,11 +225,30 @@ export default function PlayerProfilePage({ params }: PageProps) {
     };
     window.addEventListener("focus", handleRevalidate);
     document.addEventListener("visibilitychange", handleRevalidate);
+    const handleAiConfigUpdate = () => {
+      void fetchAiSystemConfig().then(setAiConfig);
+    };
+    window.addEventListener("ai-config-updated", handleAiConfigUpdate);
     return () => {
       window.removeEventListener("focus", handleRevalidate);
       document.removeEventListener("visibilitychange", handleRevalidate);
+      window.removeEventListener("ai-config-updated", handleAiConfigUpdate);
     };
   }, [loadData]);
+
+  const handleAnalysisSaved = useCallback(
+    (analysis: PlayerInsiderAnalysis | null) => {
+      setPlayer((prev) =>
+        prev ? { ...prev, insiderAnalysis: analysis } : prev,
+      );
+    },
+    [],
+  );
+
+  const isRegisteredPlayer = useMemo(() => {
+    if (!player) return false;
+    return allPlayers.some((p) => p.id === player.id);
+  }, [allPlayers, player]);
 
   const handleSaveEdit = async (
     name: string,
@@ -723,23 +754,19 @@ export default function PlayerProfilePage({ params }: PageProps) {
           <div className={styles.headerTitleContainer}>
             <h1
               className={`${styles.headerTitle} ${
-                isChampion
-                  ? "bg-gradient-to-r from-amber-300 via-neon-yellow to-amber-500"
-                  : ""
+                isChampion ? "text-neon-yellow" : ""
               }`}
             >
               HEROES OF MADNESS
             </h1>
             <p
               className={`${styles.headerSubtitle} ${
-                isChampion
-                  ? "text-amber-400 [text-shadow:0_0_8px_rgba(255,210,0,0.8)]"
-                  : ""
+                isChampion ? "text-amber-300" : ""
               }`}
             >
               {isChampion
-                ? "👑 HALL OF FAME CHAMPION DOSSIER"
-                : "🎮 FIGHTER INFORMATION DOSSIER"}
+                ? "👑 Hall of Fame Champion Dossier"
+                : "🎮 Fighter Information Dossier"}
             </p>
           </div>
         </header>
@@ -766,18 +793,18 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
                 {/* Champion Gold Banner */}
                 {isChampion && (
-                  <div className="mb-2 bg-gradient-to-r from-amber-500/20 via-neon-yellow/30 to-amber-500/20 border-2 border-amber-400 p-3 text-center relative overflow-hidden shadow-[0_0_20px_rgba(255,210,0,0.5)] animate-pulse">
-                    <div className="flex items-center justify-center gap-2 text-neon-yellow font-pixel text-xs font-bold tracking-widest uppercase [text-shadow:0_0_12px_rgba(255,210,0,0.9)]">
+                  <div className="mb-1 bg-amber-500/10 border border-amber-400/60 p-3 text-center relative overflow-hidden">
+                    <div className="flex items-center justify-center gap-2 text-neon-yellow font-thai text-sm font-bold tracking-wide">
                       <span>👑</span>
                       <span>
                         {wonSeasons.length > 1
-                          ? `${wonSeasons.length}x SEASON CHAMPION`
-                          : `SEASON ${wonSeasons[0].id} CHAMPION`}
+                          ? `${wonSeasons.length}x Season Champion`
+                          : `Season ${wonSeasons[0].id} Champion`}
                       </span>
                       <span>👑</span>
                     </div>
-                    <div className="text-[9px] font-mono text-amber-200 mt-1 uppercase tracking-wider">
-                      HALL OF FAME INDUCTEE •{" "}
+                    <div className="text-xs font-thai text-amber-200/90 mt-0.5">
+                      Hall of Fame ·{" "}
                       {wonSeasons.map((s) => s.name || `S${s.id}`).join(", ")}
                     </div>
                   </div>
@@ -787,23 +814,23 @@ export default function PlayerProfilePage({ params }: PageProps) {
                 {!isChampion && isLastPlace && (
                   <Link
                     href="/hall-of-fame?tab=last"
-                    className={`mb-2 block p-3 text-center relative overflow-hidden transition-all hover:brightness-110 ${
+                    className={`mb-1 block p-3 text-center relative overflow-hidden transition-colors hover:brightness-110 ${
                       lastPlaceSeasons.length >= 2
-                        ? "bg-gradient-to-r from-black via-zinc-800/85 to-black border-2 border-white shadow-[0_0_20px_rgba(255,255,255,0.45)] animate-pulse"
-                        : "bg-gradient-to-r from-black via-zinc-900/90 to-black border-2 border-zinc-400/85 shadow-[0_0_16px_rgba(212,212,216,0.35)]"
+                        ? "bg-zinc-900 border border-white/80"
+                        : "bg-zinc-950 border border-zinc-400/75"
                     }`}
                   >
-                    <div className="flex items-center justify-center gap-2 text-white font-pixel text-xs font-bold tracking-widest uppercase [text-shadow:0_0_10px_rgba(255,255,255,0.8)]">
+                    <div className="flex items-center justify-center gap-2 text-white font-thai text-sm font-bold tracking-wide">
                       <span>💩</span>
                       <span>
                         {lastPlaceSeasons.length > 1
-                          ? `${lastPlaceSeasons.length}x CURSED LAST PLACE`
-                          : `SEASON ${lastPlaceSeasons[0].id} LAST PLACE`}
+                          ? `${lastPlaceSeasons.length}x Cursed Last Place`
+                          : `Season ${lastPlaceSeasons[0].id} Last Place`}
                       </span>
                       <span>💩</span>
                     </div>
-                    <div className="text-[9px] font-mono text-zinc-300 mt-1 uppercase tracking-wider">
-                      HALL OF LAST •{" "}
+                    <div className="text-xs font-thai text-zinc-300 mt-0.5">
+                      Hall of Last ·{" "}
                       {lastPlaceSeasons
                         .map((s) => s.name || `S${s.id}`)
                         .join(", ")}
@@ -847,11 +874,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
                         /[\u0E00-\u0E7F]/.test(player.name)
                           ? styles.thaiFont
                           : styles.englishFont
-                      } ${
-                        isChampion
-                          ? "text-neon-yellow [text-shadow:0_0_15px_rgba(255,210,0,0.8)]"
-                          : ""
-                      }`}
+                      } ${isChampion ? "text-neon-yellow" : ""}`}
                     >
                       {player.name}
                     </h2>
@@ -861,7 +884,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
                       {isChampion && isLastPlace && (
                         <Link
                           href="/hall-of-fame?tab=last"
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-black via-zinc-800 to-black text-white font-pixel text-[9px] font-bold uppercase rounded border border-zinc-300 shadow-[0_0_10px_rgba(255,255,255,0.45)] hover:brightness-110 transition-all"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 text-white font-thai text-xs font-semibold rounded border border-zinc-400/70 hover:brightness-110 transition-colors"
                         >
                           <span>
                             💩 บ๊วย{" "}
@@ -872,7 +895,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
                         </Link>
                       )}
                       {underdogComebackSeasonCount > 0 && (
-                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white font-pixel text-[9px] font-bold uppercase rounded border border-amber-300 shadow-[0_0_10px_rgba(255,69,0,0.6)]">
+                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-orange-950/80 text-orange-200 font-thai text-xs font-semibold rounded border border-orange-400/60 tabular-nums">
                           <span>
                             {badgeConfig.underdogComeback.icon}{" "}
                             {badgeConfig.underdogComeback.name} x
@@ -881,7 +904,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
                         </div>
                       )}
                       {underdogMvpSeasonCount > 0 && (
-                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-purple-900 via-indigo-800 to-slate-900 text-purple-200 font-pixel text-[9px] font-bold uppercase rounded border border-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.6)]">
+                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-purple-950/80 text-purple-200 font-thai text-xs font-semibold rounded border border-purple-400/60 tabular-nums">
                           <span>
                             {badgeConfig.underdogLosingMvp.icon}{" "}
                             {badgeConfig.underdogLosingMvp.name} x
@@ -892,10 +915,10 @@ export default function PlayerProfilePage({ params }: PageProps) {
                       {losingStreakStats.shameRank === 1 && (
                         <Link
                           href="/hall-of-fame?tab=shame"
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-rose-700 via-red-600 to-rose-900 text-white font-sans text-[10px] font-bold rounded border border-rose-400 shadow-[0_0_10px_rgba(239,68,68,0.6)] hover:brightness-110 transition-all"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-rose-950/90 text-rose-200 font-thai text-xs font-semibold rounded border border-rose-400/70 hover:brightness-110 transition-colors tabular-nums"
                         >
                           <span>
-                            💀 HALL OF SHAME #1 (แพ้ติด{" "}
+                            💀 Hall of Shame #1 (แพ้ติด{" "}
                             {losingStreakStats.allModesMaxStreak} ตา)
                           </span>
                         </Link>
@@ -903,12 +926,10 @@ export default function PlayerProfilePage({ params }: PageProps) {
                     </div>
                     <p
                       className={`${styles.playerRank} ${
-                        isChampion
-                          ? "text-amber-400 font-pixel font-bold [text-shadow:0_0_8px_rgba(255,210,0,0.6)]"
-                          : ""
+                        isChampion ? "text-amber-300 font-bold" : ""
                       }`}
                     >
-                      {player.current_rank.toUpperCase()}
+                      {player.current_rank}
                     </p>
 
                     {/* Edit Profile Button (Visible only to authenticated users) */}
@@ -933,28 +954,66 @@ export default function PlayerProfilePage({ params }: PageProps) {
                   </div>
                 </div>
 
+                {/* คลุกวงใน AI Scout Analysis (below profile picture) */}
+                {isRegisteredPlayer && aiConfig.enabled && (
+                  <InsiderAnalysis
+                    player={player}
+                    allPlayers={allPlayers}
+                    allMatches={allMatches}
+                    seasons={seasons}
+                    activeSeasonId={activeSeasonId}
+                    isAdmin={isAdmin}
+                    user={user}
+                    onAnalysisSaved={handleAnalysisSaved}
+                  />
+                )}
+                {isRegisteredPlayer && !aiConfig.enabled && isAdmin && (
+                  <div className="border-t border-slate-800/80 pt-3 flex items-center justify-between gap-2 text-xs font-thai text-slate-400">
+                    <span>
+                      ระบบคลุกวงใน AI ถูกปิดใช้งานอยู่
+                      {aiConfig.disabledReason
+                        ? ` (${aiConfig.disabledReason})`
+                        : ""}
+                    </span>
+                    <Link
+                      href="/settings"
+                      className="text-neon-yellow hover:underline shrink-0"
+                    >
+                      เปิดใน Settings
+                    </Link>
+                  </div>
+                )}
+
                 <div className={styles.feedbackDossier}>
                   <span className={styles.sectionLabel}>
                     COMMUNITY EVALUATION
                   </span>
                   <div className={styles.feedbackGrid}>
                     <div className={styles.feedbackBoxLikes}>
-                      <span className={styles.feedbackEmoji}>👍</span>
-                      <span className={styles.feedbackValue}>
-                        {overallStats.likes}
+                      <span className={styles.feedbackEmoji} aria-hidden="true">
+                        👍
                       </span>
-                      <span className={styles.feedbackLabel}>
-                        LIKES RECEIVED
-                      </span>
+                      <div>
+                        <span className={styles.feedbackValue}>
+                          {overallStats.likes}
+                        </span>
+                        <span className={styles.feedbackLabel}>
+                          LIKES RECEIVED
+                        </span>
+                      </div>
                     </div>
                     <div className={styles.feedbackBoxDislikes}>
-                      <span className={styles.feedbackEmoji}>👎</span>
-                      <span className={styles.feedbackValue}>
-                        {overallStats.dislikes}
+                      <span className={styles.feedbackEmoji} aria-hidden="true">
+                        👎
                       </span>
-                      <span className={styles.feedbackLabel}>
-                        DISLIKES RECEIVED
-                      </span>
+                      <div>
+                        <span className={styles.feedbackValue}>
+                          {overallStats.dislikes}
+                        </span>
+                        <span className={styles.feedbackLabel}>
+                          DISLIKES RECEIVED
+                        </span>
+                      </div>
                     </div>
                   </div>
                 </div>
@@ -994,79 +1053,76 @@ export default function PlayerProfilePage({ params }: PageProps) {
                       {overallStats.winRate}%
                     </span>
                   </div>
+                </div>
 
-                  {/* Underdog Comeback Bonus Box (สู้ยิบตา) */}
-                  <div className="col-span-2 sm:col-span-4 bg-gradient-to-r from-red-950/60 via-orange-950/50 to-red-950/60 border border-orange-500/70 p-2.5 flex items-center justify-between rounded shadow-[0_0_12px_rgba(255,69,0,0.25)] mt-1">
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-xl sm:text-2xl animate-bounce">
+                {/* Unified Flat Achievement & Streak Ledger (no nested gradient boxes) */}
+                <div className={styles.ledgerList}>
+                  {/* Underdog Comeback Bonus (สู้ยิบตา) */}
+                  <div className={styles.ledgerRow}>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-lg shrink-0" aria-hidden="true">
                         {badgeConfig.underdogComeback.icon}
                       </span>
-                      <div>
-                        <span className="font-pixel text-[8.5px] sm:text-[9.5px] text-orange-400 block uppercase tracking-wider font-bold">
-                          {badgeConfig.underdogComeback.name} (UNDERDOG
-                          COMEBACK)
+                      <div className="min-w-0">
+                        <span className="font-thai text-xs font-bold text-orange-300 block truncate">
+                          {badgeConfig.underdogComeback.name} · Underdog
+                          Comeback
                         </span>
-                        <span className="text-[10px] text-amber-200/90 font-mono">
+                        <span className="text-[11px] text-slate-400 font-mono tabular-nums">
                           {underdogComebackSeasonCount} ครั้งในซีซันนี้ (
                           {underdogComebackAllTimeCount} ครั้งทั้งหมด)
                         </span>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <span className="font-action text-base sm:text-lg font-black text-neon-yellow">
+                    <div className="text-right shrink-0">
+                      <span className="font-action text-base sm:text-lg font-black text-neon-yellow tabular-nums">
                         +{(underdogComebackSeasonCount * 0.2).toFixed(2)} WIN
                       </span>
-                      <span className="text-[7.5px] text-slate-400 block uppercase font-mono">
-                        TEAM COMEBACK BONUS
+                      <span className="text-[9px] text-slate-500 block font-mono">
+                        Comeback bonus
                       </span>
                     </div>
                   </div>
 
-                  {/* Underdog Losing MVP Bonus Box (ฝันร้ายราชา) */}
-                  <div className="col-span-2 sm:col-span-4 bg-gradient-to-r from-purple-950/60 via-indigo-950/50 to-slate-950/60 border border-purple-500/70 p-2.5 flex items-center justify-between rounded shadow-[0_0_12px_rgba(168,85,247,0.25)] mt-1">
-                    <div className="flex items-center gap-2.5">
-                      <span className="text-xl sm:text-2xl">
+                  {/* Underdog Losing MVP Bonus (ฝันร้ายราชา) */}
+                  <div className={styles.ledgerRow}>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-lg shrink-0" aria-hidden="true">
                         {badgeConfig.underdogLosingMvp.icon}
                       </span>
-                      <div>
-                        <span className="font-pixel text-[8.5px] sm:text-[9.5px] text-purple-300 block uppercase tracking-wider font-bold">
-                          {badgeConfig.underdogLosingMvp.name} (LOSING MVP)
+                      <div className="min-w-0">
+                        <span className="font-thai text-xs font-bold text-purple-300 block truncate">
+                          {badgeConfig.underdogLosingMvp.name} · Losing MVP
                         </span>
-                        <span className="text-[10px] text-purple-200/90 font-mono">
+                        <span className="text-[11px] text-slate-400 font-mono tabular-nums">
                           {underdogMvpSeasonCount} ครั้งในซีซันนี้ (
                           {underdogMvpAllTimeCount} ครั้งทั้งหมด)
                         </span>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <span className="font-action text-base sm:text-lg font-black text-purple-200">
+                    <div className="text-right shrink-0">
+                      <span className="font-action text-base sm:text-lg font-black text-purple-200 tabular-nums">
                         +{(underdogMvpSeasonCount * 0.35).toFixed(2)} WIN
                       </span>
-                      <span className="text-[7.5px] text-slate-400 block uppercase font-mono">
-                        EFFECTIVE MVP BONUS
+                      <span className="text-[9px] text-slate-500 block font-mono">
+                        Effective MVP
                       </span>
                     </div>
                   </div>
 
-                  {/* Hall of Shame Consecutive Losing Streak Box */}
-                  <div className="col-span-2 sm:col-span-4 bg-gradient-to-r from-rose-950/70 via-red-950/50 to-slate-950/80 border border-rose-600/70 p-2.5 flex items-center justify-between rounded shadow-[0_0_12px_rgba(239,68,68,0.25)] mt-1">
-                    <div className="flex items-center gap-2.5">
-                      <span
-                        className={`text-xl sm:text-2xl ${
-                          losingStreakStats.modeCurrentStreak >= 2
-                            ? "animate-pulse"
-                            : ""
-                        }`}
-                      >
+                  {/* Hall of Shame Consecutive Losing Streak */}
+                  <div className={styles.ledgerRow}>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-lg shrink-0" aria-hidden="true">
                         💀
                       </span>
-                      <div>
-                        <span className="font-sans text-xs sm:text-sm text-rose-400 block font-bold tracking-wide">
-                          สถิติแพ้ต่อเนื่อง (LOSING STREAK)
+                      <div className="min-w-0">
+                        <span className="font-thai text-xs font-bold text-rose-400 block">
+                          สถิติแพ้ต่อเนื่อง (Losing Streak)
                         </span>
-                        <span className="text-[11px] font-sans text-rose-200/90 block">
+                        <span className="text-[11px] font-thai text-slate-400 block">
                           {losingStreakStats.modeCurrentStreak >= 2
-                            ? `⚡ กำลังแพ้ติด ${losingStreakStats.modeCurrentStreak} ตา`
+                            ? `กำลังแพ้ติด ${losingStreakStats.modeCurrentStreak} ตา`
                             : losingStreakStats.modeCurrentStreak === 1
                               ? "ล่าสุดเพิ่งแพ้ 1 ตา"
                               : losingStreakStats.modeMaxStreak >= 2
@@ -1075,21 +1131,21 @@ export default function PlayerProfilePage({ params }: PageProps) {
                           {losingStreakStats.allModesMaxStreak > 0 &&
                             losingStreakStats.allModesMaxStreak !==
                               losingStreakStats.modeMaxStreak &&
-                            ` • รวมทุกโหมดสูงสุด ${losingStreakStats.allModesMaxStreak} ตา`}
+                            ` · รวมทุกโหมดสูงสุด ${losingStreakStats.allModesMaxStreak} ตา`}
                           {losingStreakStats.shameRank !== null &&
-                            ` • อันดับ #${losingStreakStats.shameRank} Hall of Shame`}
+                            ` · อันดับ #${losingStreakStats.shameRank} Hall of Shame`}
                         </span>
                       </div>
                     </div>
                     <div className="text-right shrink-0 ml-2">
-                      <span className="font-sans text-base sm:text-lg font-black text-rose-400">
+                      <span className="font-thai text-sm sm:text-base font-bold text-rose-400 tabular-nums">
                         {losingStreakStats.modeMaxStreak} ตา
                       </span>
                       <Link
                         href="/hall-of-fame?tab=shame"
-                        className="text-[10px] font-sans font-bold text-rose-300/80 hover:text-white block transition-colors"
+                        className="text-[10px] font-thai font-medium text-slate-400 hover:text-white block transition-colors"
                       >
-                        ดู Hall of Shame ▶
+                        ดู Hall of Shame ›
                       </Link>
                     </div>
                   </div>
@@ -1411,13 +1467,13 @@ export default function PlayerProfilePage({ params }: PageProps) {
                                                 </span>
                                               )}
                                             </div>
-                                            <div className="flex items-center gap-1 text-[9px] font-pixel text-slate-400">
-                                              <span className="text-sky-400">
-                                                {pLane.toUpperCase()}
+                                            <div className="flex items-center gap-1 text-xs font-thai text-slate-400">
+                                              <span className="text-sky-400 font-medium">
+                                                {pLane}
                                               </span>
                                               {pHero && (
-                                                <span className="text-emerald-400 font-sans font-bold">
-                                                  • {pHero}
+                                                <span className="text-emerald-400 font-semibold">
+                                                  · {pHero}
                                                 </span>
                                               )}
                                             </div>
@@ -1523,7 +1579,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
                                         if (isWinningUnderdog) {
                                           return (
-                                            <span className="px-1.5 py-0.5 bg-gradient-to-r from-red-600 to-orange-500 text-white font-pixel text-[6px] font-bold rounded uppercase border border-amber-300/60 shadow-sm">
+                                            <span className="px-2 py-0.5 bg-orange-950/80 text-orange-200 font-thai text-[11px] font-semibold rounded border border-amber-400/50">
                                               {
                                                 badgeConfig.underdogComeback
                                                   .icon
@@ -1538,7 +1594,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
                                         if (isLosingMvp) {
                                           return (
-                                            <span className="px-1.5 py-0.5 bg-gradient-to-r from-purple-900 to-indigo-900 text-purple-200 font-pixel text-[6px] font-bold rounded uppercase border border-purple-400/60 shadow-sm">
+                                            <span className="px-2 py-0.5 bg-purple-950/80 text-purple-200 font-thai text-[11px] font-semibold rounded border border-purple-400/50">
                                               {
                                                 badgeConfig.underdogLosingMvp
                                                   .icon
@@ -1553,7 +1609,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
                                         if (m.isUnderdogMatch) {
                                           return (
-                                            <span className="px-1 py-0.5 bg-slate-900 text-orange-400 font-pixel text-[6px] font-bold rounded border border-orange-500/40">
+                                            <span className="px-1.5 py-0.5 bg-slate-900 text-orange-300 font-thai text-[11px] font-semibold rounded border border-orange-500/40">
                                               {badgeConfig.underdogMatch.icon}{" "}
                                               {badgeConfig.underdogMatch.name}
                                             </span>
@@ -1689,16 +1745,16 @@ export default function PlayerProfilePage({ params }: PageProps) {
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5 bg-black/80 shrink-0">
-                  <span className="font-pixel text-[8.5px] sm:text-[10px] text-neon-yellow uppercase tracking-wider truncate">
-                    📸 MATCH RESULT SCREENSHOT •{" "}
+                  <span className="font-thai text-xs sm:text-sm font-semibold text-neon-yellow truncate">
+                    📸 Match Result Screenshot ·{" "}
                     {formatDate(previewResultImage.date)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPreviewResultImage(null)}
-                    className="font-pixel text-[8px] text-slate-300 hover:text-white bg-rose-950/60 hover:bg-rose-600 border border-rose-500/50 px-2.5 py-1 cursor-pointer transition-colors uppercase shrink-0"
+                    className="font-thai text-xs font-semibold text-slate-300 hover:text-white bg-rose-950/60 hover:bg-rose-600 border border-rose-500/50 px-2.5 py-1 cursor-pointer transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-neon-yellow focus-visible:outline-offset-2"
                   >
-                    ✕ CLOSE
+                    ✕ ปิด
                   </button>
                 </div>
                 <div

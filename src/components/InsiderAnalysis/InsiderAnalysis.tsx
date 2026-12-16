@@ -30,11 +30,14 @@ interface InsiderAnalysisProps {
   onAnalysisSaved?: (analysis: PlayerInsiderAnalysis | null) => void;
 }
 
+const CLIENT_COOLDOWN_PREFIX = "hom_insider_cd_v1_";
+const CLIENT_AUTO_COOLDOWN_MS = 60_000;
+
 const THINKING_STATUS_MESSAGES = [
-  "⚡ กำลังเชื่อมต่อ Gemini AI ส่องวงใน...",
-  "📊 สแกนประวัติแมตช์ สถิติเลน และโพเดียม...",
-  "🧠 วิเคราะห์จุดแข็ง-จุดอ่อน และทำนายอันดับ...",
-  "🔥 กำลังปั่นคำแซวแบบมีจังหวะจะโคน...",
+  "กำลังเชื่อมต่อ Gemini AI ส่องวงใน...",
+  "สแกนประวัติแมตช์ สถิติเลน และโพเดียม...",
+  "วิเคราะห์จุดแข็ง-จุดอ่อน และทำนายอันดับ...",
+  "กำลังเรียบเรียงคำแซวแบบมีจังหวะ...",
 ];
 
 function sliceSequentialList(
@@ -112,7 +115,6 @@ export default function InsiderAnalysis({
   const isFromCache =
     Boolean(analysis) && (!generatedAnalysis || wasLoadedFromServerCache);
 
-  // Total character budget across all revealed fields for smooth sequential streaming
   const totalContentLength = useMemo(() => {
     if (!analysis) return 0;
     const swLen =
@@ -126,7 +128,6 @@ export default function InsiderAnalysis({
     );
   }, [analysis]);
 
-  // Cycle AI thinking status messages while waiting for Gemini response
   useEffect(() => {
     if (!isLoading) return;
     const interval = setInterval(() => {
@@ -135,7 +136,6 @@ export default function InsiderAnalysis({
     return () => clearInterval(interval);
   }, [isLoading]);
 
-  // Sequential running-text reveal when fresh AI response arrives
   useEffect(() => {
     if (!isTyping || !analysis || totalContentLength === 0) return;
 
@@ -161,6 +161,40 @@ export default function InsiderAnalysis({
   const runInsiderGeneration = useCallback(
     async (forceReset: boolean) => {
       if (isFetchingRef.current) return;
+
+      // Client-side spam-refresh cooldown guard (skipped on explicit Admin reset)
+      if (!forceReset && typeof window !== "undefined") {
+        try {
+          const cdRaw = localStorage.getItem(
+            `${CLIENT_COOLDOWN_PREFIX}${player.id}`,
+          );
+          if (cdRaw) {
+            const parsedCd = JSON.parse(cdRaw) as {
+              ts: number;
+              hash: string;
+            };
+            if (
+              parsedCd.hash === digest.dataHash &&
+              Date.now() - parsedCd.ts < CLIENT_AUTO_COOLDOWN_MS
+            ) {
+              const waitSec = Math.ceil(
+                (CLIENT_AUTO_COOLDOWN_MS - (Date.now() - parsedCd.ts)) / 1000,
+              );
+              setErrorMsg(
+                `Token Guard: เพิ่งเรียกวิเคราะห์ไป รออีก ${waitSec} วินาที`,
+              );
+              return;
+            }
+          }
+          localStorage.setItem(
+            `${CLIENT_COOLDOWN_PREFIX}${player.id}`,
+            JSON.stringify({ ts: Date.now(), hash: digest.dataHash }),
+          );
+        } catch {
+          // Ignore storage errors
+        }
+      }
+
       isFetchingRef.current = true;
       setIsLoading(true);
       setErrorMsg(null);
@@ -170,7 +204,7 @@ export default function InsiderAnalysis({
         const headers: Record<string, string> = {
           "Content-Type": "application/json",
         };
-        if (forceReset && user) {
+        if (user) {
           try {
             const idToken = await user.getIdToken();
             if (idToken) {
@@ -205,7 +239,6 @@ export default function InsiderAnalysis({
 
         const result = payload.analysis;
 
-        // Persist into Firestore /players/{id} and LocalStorage fallback
         await savePlayerInsiderAnalysis(player.id, result);
         onAnalysisSaved?.(result);
 
@@ -234,7 +267,6 @@ export default function InsiderAnalysis({
     [digest, player.id, user, onAnalysisSaved],
   );
 
-  // Trigger ONLY when user opens /players/[slug] and cache is missing or stale
   useEffect(() => {
     const visitKey = `${player.id}:${digest.dataHash}`;
     if (triggeredHashRef.current === visitKey) return;
@@ -243,8 +275,9 @@ export default function InsiderAnalysis({
       return;
     }
 
-    triggeredHashRef.current = visitKey;
     const timer = setTimeout(() => {
+      if (triggeredHashRef.current === visitKey) return;
+      triggeredHashRef.current = visitKey;
       void runInsiderGeneration(false);
     }, 0);
 
@@ -259,7 +292,6 @@ export default function InsiderAnalysis({
     await runInsiderGeneration(true);
   }, [isAdmin, isLoading, player.id, onAnalysisSaved, runInsiderGeneration]);
 
-  // Purely slice sequential revealed text across sections
   const revealed = useMemo(() => {
     if (!analysis) {
       return {
@@ -360,26 +392,39 @@ export default function InsiderAnalysis({
 
   return (
     <section
-      className={styles.insiderBox}
+      className={styles.insiderSection}
       aria-label="คลุกวงใน วิเคราะห์ผู้เล่นด้วย AI"
     >
       <div className={styles.headerRow}>
         <div className={styles.titleGroup}>
           <h3 className={styles.titleText}>
-            <span>🎙️</span>
+            <svg
+              className="w-3.5 h-3.5 text-neon-blue shrink-0"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" x2="12" y1="19" y2="22" />
+            </svg>
             <span>คลุกวงใน</span>
           </h3>
-          <span className={styles.aiBadge}>GEMINI AI</span>
           {analysis && !isLoading && (
-            <span
-              className={isFromCache ? styles.cacheBadge : styles.liveBadge}
-              title={
-                isFromCache
-                  ? "โหลดจาก Cache เพื่อประหยัด Token"
-                  : "วิเคราะห์สดจาก Gemini AI"
-              }
-            >
-              {isFromCache ? "⚡ CACHED" : "✨ FRESH"}
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className={
+                  isFromCache ? styles.statusDotCached : styles.statusDotLive
+                }
+                aria-hidden="true"
+              />
+              <span className={styles.statusMeta}>
+                {isFromCache ? "แคช" : "วิเคราะห์สด"}
+              </span>
             </span>
           )}
         </div>
@@ -389,9 +434,9 @@ export default function InsiderAnalysis({
             <button
               type="button"
               onClick={skipTypingAnimation}
-              className={styles.skipBtn}
+              className={styles.textActionBtn}
             >
-              ⚡ แสดงทั้งหมด
+              แสดงทั้งหมด
             </button>
           )}
           {isAdmin && (
@@ -399,10 +444,25 @@ export default function InsiderAnalysis({
               type="button"
               onClick={handleAdminReset}
               disabled={isLoading}
-              className={styles.resetBtn}
+              className={styles.resetActionBtn}
               title="รีเซ็ต AI Cache และวิเคราะห์ใหม่ (Admin Only)"
             >
-              {isLoading ? "RUNNING..." : "🔄 RESET AI"}
+              <svg
+                className={`w-3 h-3 ${isLoading ? "animate-spin" : ""}`}
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+                <path d="M21 3v5h-5" />
+                <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+                <path d="M8 16H3v5" />
+              </svg>
+              <span>{isLoading ? "กำลังวิเคราะห์..." : "รีเซ็ต AI"}</span>
             </button>
           )}
         </div>
@@ -424,7 +484,7 @@ export default function InsiderAnalysis({
           </div>
           <div className={styles.tickerViewport} aria-hidden="true">
             <span className={styles.tickerText}>
-              {`>>> ANALYZING ${player.name.toUpperCase()} • MATCHES:${digest.allTimeMatches} • WR:${digest.allTimeWinrate}% • PODIUM:${digest.currentPodiumRank ? `#${digest.currentPodiumRank}` : "UNRANKED"} • SCANNING LANES & STREAKS...`}
+              {`ANALYZING ${player.name.toUpperCase()} · MATCHES:${digest.allTimeMatches} · WR:${digest.allTimeWinrate}% · PODIUM:${digest.currentPodiumRank ? `#${digest.currentPodiumRank}` : "UNRANKED"}`}
             </span>
           </div>
         </div>
@@ -432,30 +492,29 @@ export default function InsiderAnalysis({
 
       {/* Error / Key Missing Notice */}
       {!isLoading && errorMsg && !analysis && (
-        <div className={styles.errorBox}>
-          <span>⚠️ {errorMsg}</span>
+        <div className={styles.errorNotice}>
+          <span>{errorMsg}</span>
           {isAdmin && (
             <button
               type="button"
               onClick={handleAdminReset}
-              className={`${styles.resetBtn} w-max`}
+              className={styles.resetActionBtn}
             >
-              🔄 ลองวิเคราะห์ใหม่
+              ลองใหม่
             </button>
           )}
         </div>
       )}
 
-      {/* AI Analysis Content */}
+      {/* AI Analysis Content — flat typography, zero nested boxes */}
       {!isLoading && analysis && (
         <>
-          {/* Future Podium Prediction */}
-          <div className={styles.predictionBox}>
-            <div className={styles.predictionHeader}>
+          <div className={styles.predictionBlock}>
+            <div className={styles.predictionTop}>
               <span className={styles.predictionLabel}>
-                🔮 ทำนายอนาคตจบซีซัน {digest.activeSeasonId}
+                คาดการณ์จบซีซัน {digest.activeSeasonId}
               </span>
-              <span className={styles.predictionRankBadge}>
+              <span className={styles.predictionRank}>
                 {revealed.predictedRank}
                 {isTyping && revealed.activeSection === "predictedRank" && (
                   <span className={styles.cursor} />
@@ -472,7 +531,6 @@ export default function InsiderAnalysis({
             )}
           </div>
 
-          {/* Casual Rhyming Roasting Commentary */}
           {(revealed.summary || !isTyping) && (
             <p className={styles.summaryText}>
               {revealed.summary}
@@ -482,29 +540,34 @@ export default function InsiderAnalysis({
             </p>
           )}
 
-          {/* Strengths & Weaknesses */}
           {(revealed.strengths.length > 0 ||
             revealed.weaknesses.length > 0 ||
             !isTyping) && (
             <div className={styles.swGrid}>
-              <div className={styles.strengthBox}>
-                <span className={styles.swTitleStrength}>💪 จุดแข็ง</span>
+              <div className={styles.swColumn}>
+                <span className={styles.swHeading}>
+                  <span className={styles.dotStrength} aria-hidden="true" />
+                  <span>จุดแข็ง</span>
+                </span>
                 <ul className={styles.swList}>
                   {revealed.strengths.map((item, idx) => (
                     <li key={idx} className={styles.swItem}>
-                      <span className="text-emerald-400 shrink-0">▸</span>
+                      <span className={styles.swBullet}>•</span>
                       <span>{item}</span>
                     </li>
                   ))}
                 </ul>
               </div>
 
-              <div className={styles.weaknessBox}>
-                <span className={styles.swTitleWeakness}>🩹 จุดอ่อน</span>
+              <div className={styles.swColumn}>
+                <span className={styles.swHeading}>
+                  <span className={styles.dotWeakness} aria-hidden="true" />
+                  <span>จุดอ่อน</span>
+                </span>
                 <ul className={styles.swList}>
                   {revealed.weaknesses.map((item, idx) => (
                     <li key={idx} className={styles.swItem}>
-                      <span className="text-rose-400 shrink-0">▸</span>
+                      <span className={styles.swBullet}>•</span>
                       <span>{item}</span>
                     </li>
                   ))}
@@ -513,7 +576,6 @@ export default function InsiderAnalysis({
             </div>
           )}
 
-          {/* Rhyming Punchline */}
           {(revealed.roastLine || !isTyping) && (
             <blockquote className={styles.roastQuote}>
               “{revealed.roastLine}”
@@ -523,11 +585,10 @@ export default function InsiderAnalysis({
             </blockquote>
           )}
 
-          {/* Metadata Footer */}
           <div className={styles.metaFooter}>
             <span>
               วิเคราะห์จาก {analysis.totalMatchesAtGen ?? digest.allTimeMatches}{" "}
-              แมตช์ • {formatGeneratedTime(analysis.generatedAt)}
+              แมตช์ · {formatGeneratedTime(analysis.generatedAt)}
             </span>
             {analysis.tokenUsage?.totalTokens ? (
               <span>{analysis.tokenUsage.totalTokens} tokens</span>

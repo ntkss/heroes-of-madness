@@ -26,6 +26,8 @@ import {
   DEFAULT_BADGE_CONFIG,
   fetchBadgeConfig,
   saveBadgeConfig,
+  fetchAiSystemConfig,
+  saveAiSystemConfig,
 } from "@/utils/firebase";
 import { useAuth } from "@/utils/AuthContext";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
@@ -34,7 +36,14 @@ import styles from "./styles.module.css";
 export default function SettingsPage() {
   const { user: currentAdmin, isAdmin, loading: authLoading } = useAuth();
   const [settingsTab, setSettingsTab] = useState<
-    "ranks" | "users" | "seasons" | "line" | "migration" | "badges" | "pwa"
+    | "ranks"
+    | "users"
+    | "seasons"
+    | "line"
+    | "ai"
+    | "migration"
+    | "badges"
+    | "pwa"
   >("ranks");
   const activeTab = !isAdmin ? "pwa" : settingsTab;
   const [users, setUsers] = useState<DbUser[]>([]);
@@ -53,6 +62,12 @@ export default function SettingsPage() {
 
   const [lineGroupId, setLineGroupId] = useState("");
   const [lineEnabled, setLineEnabled] = useState(false);
+
+  const [aiEnabled, setAiEnabled] = useState(true);
+  const [aiDisabledReason, setAiDisabledReason] = useState("");
+  const [aiSaving, setAiSaving] = useState(false);
+  const [aiSuccess, setAiSuccess] = useState("");
+  const [aiError, setAiError] = useState("");
 
   const [badgeConfigState, setBadgeConfigState] =
     useState<BadgeConfig>(DEFAULT_BADGE_CONFIG);
@@ -174,6 +189,10 @@ export default function SettingsPage() {
 
       const bCfg = await fetchBadgeConfig();
       setBadgeConfigState(bCfg);
+
+      const aiCfg = await fetchAiSystemConfig();
+      setAiEnabled(aiCfg.enabled);
+      setAiDisabledReason(aiCfg.disabledReason || "");
     };
     loadConfig();
   }, [isAdmin]);
@@ -306,6 +325,37 @@ export default function SettingsPage() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleToggleAiSwitch = async (nextEnabled: boolean) => {
+    setAiError("");
+    setAiSuccess("");
+    setAiEnabled(nextEnabled);
+    setAiSaving(true);
+    try {
+      const ok = await saveAiSystemConfig({
+        enabled: nextEnabled,
+        disabledReason: aiDisabledReason,
+      });
+      if (ok) {
+        setAiSuccess(
+          nextEnabled
+            ? "เปิดระบบ AI Insight (คลุกวงใน) เรียบร้อยแล้ว"
+            : "ปิดระบบ AI Insight (คลุกวงใน) ชั่วคราวเรียบร้อยแล้ว",
+        );
+      } else {
+        setAiError("ไม่สามารถบันทึกการตั้งค่า AI Insight ได้");
+      }
+    } catch (err) {
+      setAiError(err instanceof Error ? err.message : String(err));
+    } finally {
+      setAiSaving(false);
+    }
+  };
+
+  const handleSaveAiSettings = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await handleToggleAiSwitch(aiEnabled);
   };
 
   const handleDownloadBackup = async () => {
@@ -474,6 +524,19 @@ export default function SettingsPage() {
                     }`}
                   >
                     💬 LINE CHATBOT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSettingsTab("ai");
+                    }}
+                    className={`${styles.tabBtn} ${
+                      activeTab === "ai"
+                        ? styles.tabBtnActive
+                        : styles.tabBtnInactive
+                    }`}
+                  >
+                    🤖 AI INSIGHT
                   </button>
                   <button
                     type="button"
@@ -1653,6 +1716,102 @@ export default function SettingsPage() {
                     className={styles.resetBtn}
                   >
                     🔄 RESET TO DEFAULTS
+                  </button>
+                </div>
+              </form>
+            ) : activeTab === "ai" ? (
+              <form onSubmit={handleSaveAiSettings} className={styles.form}>
+                <div className={styles.formSection}>
+                  <div className={styles.aiSwitchCard}>
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <label
+                        htmlFor="ai-insight-switch"
+                        className="font-thai text-sm font-bold text-slate-100 cursor-pointer flex items-center gap-2"
+                      >
+                        <span>เปิดใช้งานระบบ AI Insight (คลุกวงใน)</span>
+                        <span
+                          className={`font-pixel text-[8px] px-1.5 py-0.5 border ${
+                            aiEnabled
+                              ? "text-neon-blue border-neon-blue/40 bg-neon-blue/10"
+                              : "text-rose-400 border-rose-500/40 bg-rose-950/40"
+                          }`}
+                        >
+                          {aiEnabled ? "ONLINE" : "DISABLED"}
+                        </span>
+                      </label>
+                      <span className="font-thai text-xs text-slate-400 leading-relaxed">
+                        ใช้ปิดระบบ AI วิเคราะห์ผู้เล่นบนหน้า /players/[slug]
+                        และบล็อก API <code>/api/insider</code>{" "}
+                        ทันทีเมื่อระบบมีปัญหาหรือโควตาเต็ม
+                      </span>
+                    </div>
+
+                    <input
+                      id="ai-insight-switch"
+                      type="checkbox"
+                      role="switch"
+                      {...({ switch: "" } as Record<string, string>)}
+                      checked={aiEnabled}
+                      onChange={(e) => {
+                        void handleToggleAiSwitch(e.target.checked);
+                      }}
+                      disabled={aiSaving}
+                      className={styles.aiSwitchInput}
+                    />
+                  </div>
+
+                  <div
+                    className={styles.inputWrapperFull}
+                    style={{ marginTop: "1rem" }}
+                  >
+                    <label
+                      htmlFor="ai-disabled-reason"
+                      className={styles.inputLabel}
+                    >
+                      หมายเหตุเมื่อปิดระบบ (Optional)
+                    </label>
+                    <input
+                      id="ai-disabled-reason"
+                      type="text"
+                      value={aiDisabledReason}
+                      onChange={(e) => setAiDisabledReason(e.target.value)}
+                      placeholder="เช่น ปิดปรับปรุงชั่วคราว หรือ โควตา Gemini เต็ม"
+                      maxLength={140}
+                      className={styles.inputDefault}
+                      disabled={aiSaving}
+                    />
+                    <span className={styles.inputHelpText}>
+                      การสลับสวิตช์จะบันทึกทันที
+                      หรือกดปุ่มด้านล่างเพื่อบันทึกหมายเหตุเพิ่มเติม
+                    </span>
+                  </div>
+                </div>
+
+                {aiError && (
+                  <div className={styles.statusError}>⚠️ {aiError}</div>
+                )}
+                {aiSuccess && (
+                  <div className={styles.statusSuccess}>✅ {aiSuccess}</div>
+                )}
+
+                <div className={styles.formActions}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAiDisabledReason("");
+                      void handleToggleAiSwitch(true);
+                    }}
+                    disabled={aiSaving}
+                    className={styles.resetBtn}
+                  >
+                    เปิดใช้งาน (DEFAULT)
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={aiSaving}
+                    className={styles.applyBtn}
+                  >
+                    {aiSaving ? "SAVING..." : "SAVE AI SETTINGS"}
                   </button>
                 </div>
               </form>

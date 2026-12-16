@@ -253,8 +253,19 @@ export const DEFAULT_LINE_CONFIG: LineConfig = {
   enabled: false,
 };
 
+export interface AiSystemConfig {
+  enabled: boolean;
+  updatedAt?: number;
+  disabledReason?: string;
+}
+
+export const DEFAULT_AI_SYSTEM_CONFIG: AiSystemConfig = {
+  enabled: true,
+};
+
 const LOCAL_CONFIG_KEY = "mlbb_generator_rank_config";
 const LOCAL_LINE_CONFIG_KEY = "mlbb_generator_line_config";
+const LOCAL_AI_CONFIG_KEY = "mlbb_generator_ai_config";
 
 // Check if all essential Firebase variables are defined in the environment
 export const isFirebaseConfigured = !!(
@@ -1420,6 +1431,85 @@ export async function saveLineConfig(config: LineConfig): Promise<boolean> {
     return true;
   }
   return false;
+}
+
+// Fetch AI Insight kill-switch configuration (defaults to enabled: true)
+export async function fetchAiSystemConfig(): Promise<AiSystemConfig> {
+  if (db) {
+    try {
+      const configRef = doc(db, "config", "aiSystem");
+      const docSnap = await getDoc(configRef);
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        const config: AiSystemConfig = {
+          enabled: data.enabled ?? true,
+          updatedAt:
+            typeof data.updatedAt === "number" ? data.updatedAt : undefined,
+          disabledReason:
+            typeof data.disabledReason === "string" ? data.disabledReason : "",
+        };
+        if (typeof window !== "undefined") {
+          localStorage.setItem(LOCAL_AI_CONFIG_KEY, JSON.stringify(config));
+        }
+        return config;
+      }
+      return DEFAULT_AI_SYSTEM_CONFIG;
+    } catch (e) {
+      console.error(
+        "Error fetching AI system config from Firestore, switching to LocalStorage:",
+        e,
+      );
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    const stored = localStorage.getItem(LOCAL_AI_CONFIG_KEY);
+    if (stored) {
+      try {
+        const parsed = JSON.parse(stored) as AiSystemConfig;
+        return {
+          enabled: parsed.enabled ?? true,
+          updatedAt: parsed.updatedAt,
+          disabledReason: parsed.disabledReason || "",
+        };
+      } catch {
+        return DEFAULT_AI_SYSTEM_CONFIG;
+      }
+    }
+  }
+  return DEFAULT_AI_SYSTEM_CONFIG;
+}
+
+// Save AI Insight kill-switch configuration (Admin only on Firestore, synced to LocalStorage)
+export async function saveAiSystemConfig(
+  config: AiSystemConfig,
+): Promise<boolean> {
+  const payload: AiSystemConfig = {
+    enabled: Boolean(config.enabled),
+    updatedAt: Date.now(),
+    disabledReason: (config.disabledReason || "").trim().slice(0, 140),
+  };
+
+  let firestoreSaved = false;
+  if (db) {
+    try {
+      const configRef = doc(db, "config", "aiSystem");
+      await setDoc(configRef, payload);
+      firestoreSaved = true;
+    } catch (e) {
+      console.error(
+        "Error saving AI system config to Firestore, saving to LocalStorage instead:",
+        e,
+      );
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    localStorage.setItem(LOCAL_AI_CONFIG_KEY, JSON.stringify(payload));
+    window.dispatchEvent(new Event("ai-config-updated"));
+    return firestoreSaved || !db;
+  }
+  return firestoreSaved;
 }
 
 // Upload matchup screenshot to Firebase Storage

@@ -448,8 +448,8 @@ export function buildPlayerInsiderDigest(params: {
     underdogMvps,
     myStreak?.maxStreak || 0,
     myStreak?.currentStreak || 0,
-    likes,
-    dislikes,
+    Math.floor(likes / 5),
+    Math.floor(dislikes / 5),
   ].join("|");
 
   const dataHash = fnv1aHash(hashPayload);
@@ -508,23 +508,34 @@ export function formatDigestForGemini(d: PlayerInsiderDigest): string {
     d.laneBreakdown.length > 0
       ? d.laneBreakdown
           .map((l) => `${l.lane}:${l.matches}G/${l.winrate}%`)
-          .join(", ")
-      : "ยังไม่เคยลงสนาม";
+          .join(",")
+      : "0G";
+
+  const honors: string[] = [];
+  if (d.wonSeasons.length > 0) honors.push(`แชมป์:${d.wonSeasons.length}`);
+  if (d.podiumSeasonsCount > 0) honors.push(`Top3:${d.podiumSeasonsCount}`);
+  if (d.lastPlaceSeasons.length > 0)
+    honors.push(`บ๊วย:${d.lastPlaceSeasons.length}`);
+  if (d.underdogComebacks > 0) honors.push(`สู้ยิบตา:${d.underdogComebacks}`);
+  if (d.underdogMvps > 0) honors.push(`MVPแพ้:${d.underdogMvps}`);
+  if (d.maxLosingStreak >= 2) {
+    honors.push(`แพ้ติดMax:${d.maxLosingStreak}(Now:${d.currentLosingStreak})`);
+  }
+  if (d.shameRank) honors.push(`Shame#${d.shameRank}`);
+  if (d.likes > 0 || d.dislikes > 0)
+    honors.push(`👍${d.likes}/👎${d.dislikes}`);
 
   const lines = [
-    `ผู้เล่น:${d.name}(ฉายา:${d.alias})|แรงก์:${d.currentRank}(สูงสุด:${d.highestRank})`,
-    `ซีซัน${d.activeSeasonId}: ${d.seasonWins}W-${d.seasonLosses}L(${d.seasonWinrate}%|Weighted:${d.seasonWeightedWinrate}%)|โพเดียม:${d.podiumLabel}(เกณฑ์:${d.minMatchesRequired}G|ผู้ติดแรงก์:${d.totalRankedPlayers}/${d.totalSquadCount}คน)`,
-    d.leaderName
-      ? `จ่าฝูงปัจจุบัน:${d.leaderName}(Weighted ${d.leaderWeightedWr}%)`
-      : `จ่าฝูงปัจจุบัน:ยังไม่มี`,
-    `ตลอดกาล:${d.allTimeWins}W-${d.allTimeLosses}L(${d.allTimeWinrate}%,${d.allTimeMatches}G)|แชมป์ซีซัน:${d.wonSeasons.length}สมัย|ติดTop3:${d.podiumSeasonsCount}ครั้ง|บ๊วย💩:${d.lastPlaceSeasons.length}สมัย`,
-    `เกียรติยศ&ความซวย:สู้ยิบตาx${d.underdogComebacks}|ฝันร้ายราชาMVPx${d.underdogMvps}|แพ้ติดสูงสุด:${d.maxLosingStreak}(ปัจจุบัน:${d.currentLosingStreak})${d.shameRank ? `|Shame#${d.shameRank}` : ""}|👍${d.likes}/👎${d.dislikes}`,
-    `เลน:[${lanesStr}]|ถนัดสุด:${d.bestLane || "-"}|บอดสุด:${d.worstLane || "-"}`,
-    d.topHeroes.length > 0 ? `ฮีโร่บ่อย:${d.topHeroes.join(",")}` : "",
+    `ชื่อ:${d.name}(${d.alias})|แรงก์:${d.currentRank}|SS${d.activeSeasonId}:${d.seasonWins}W-${d.seasonLosses}L(${d.seasonWinrate}%,W-WR:${d.seasonWeightedWinrate}%)|โพเดียม:${d.podiumLabel}(เกณฑ์${d.minMatchesRequired}G,แรงก์${d.totalRankedPlayers}/${d.totalSquadCount})`,
+    d.leaderName ? `จ่าฝูง:${d.leaderName}(${d.leaderWeightedWr}%)` : "",
+    `รวม:${d.allTimeWins}W-${d.allTimeLosses}L(${d.allTimeWinrate}%,${d.allTimeMatches}G)`,
+    honors.length > 0 ? `ประวัติ:${honors.join("|")}` : "",
+    `เลน:[${lanesStr}]${d.bestLane ? `|เก่ง:${d.bestLane}` : ""}${d.worstLane ? `|บอด:${d.worstLane}` : ""}`,
+    d.topHeroes.length > 0 ? `ฮีโร่:${d.topHeroes.join(",")}` : "",
     d.bestTeammate || d.worstTeammate
       ? `คู่หู:${d.bestTeammate || "-"}|คู่กรรม:${d.worstTeammate || "-"}`
       : "",
-    d.recentForm.length > 0 ? `ฟอร์ม5เกมล่าสุด:${d.recentForm.join("->")}` : "",
+    d.recentForm.length > 0 ? `5ล่าสุด:${d.recentForm.join(">")}` : "",
   ].filter(Boolean);
 
   return lines.join("\n");

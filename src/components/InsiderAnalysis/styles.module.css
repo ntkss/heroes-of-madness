@@ -1,56 +1,52 @@
 @reference "../../app/globals.css";
 
-.insiderBox {
-  @apply bg-black/50 border-2 border-cyan-500/40 p-3.5 sm:p-4 flex flex-col gap-3 relative overflow-hidden;
-  box-shadow:
-    0 0 16px rgba(0, 210, 255, 0.12),
-    inset 0 0 18px rgba(0, 210, 255, 0.05);
+.insiderSection {
+  @apply border-t border-slate-800/80 pt-4 flex flex-col gap-3;
 }
 
 .headerRow {
-  @apply flex items-center justify-between gap-2 flex-wrap border-b border-slate-800/90 pb-2;
+  @apply flex items-center justify-between gap-2 flex-wrap;
 }
 
 .titleGroup {
-  @apply flex items-center gap-2 flex-wrap;
+  @apply flex items-center gap-2;
 }
 
 .titleText {
-  @apply font-thai text-sm sm:text-base font-extrabold text-neon-blue tracking-wide flex items-center gap-1.5;
-  text-shadow: 0 0 8px rgba(0, 210, 255, 0.45);
+  @apply font-thai text-sm font-bold text-slate-100 tracking-normal flex items-center gap-2;
 }
 
-.aiBadge {
-  @apply font-pixel text-[7px] px-1.5 py-0.5 bg-cyan-500/15 text-cyan-300 border border-cyan-400/40 uppercase tracking-wider;
+.statusDotCached {
+  @apply w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0;
 }
 
-.cacheBadge {
-  @apply font-pixel text-[6.5px] px-1.5 py-0.5 bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider;
+.statusDotLive {
+  @apply w-1.5 h-1.5 rounded-full bg-neon-blue shrink-0;
 }
 
-.liveBadge {
-  @apply font-pixel text-[6.5px] px-1.5 py-0.5 bg-amber-500/15 text-neon-yellow border border-amber-400/40 uppercase tracking-wider;
+.statusMeta {
+  @apply font-thai text-[11px] text-slate-500;
 }
 
 .controlsGroup {
-  @apply flex items-center gap-1.5;
+  @apply flex items-center gap-2;
 }
 
-.skipBtn {
-  @apply font-thai text-[11px] font-bold px-2 py-0.5 bg-cyan-950/60 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 cursor-pointer transition-colors;
+.textActionBtn {
+  @apply inline-flex items-center gap-1 font-thai text-[11px] font-medium text-slate-400 hover:text-slate-100 px-1.5 py-0.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
 }
 
-.resetBtn {
-  @apply font-pixel text-[7px] px-2 py-1 bg-rose-950/50 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/50 cursor-pointer transition-colors uppercase tracking-wider disabled:opacity-50 disabled:cursor-not-allowed;
+.resetActionBtn {
+  @apply inline-flex items-center gap-1 font-thai text-[11px] font-medium text-slate-400 hover:text-neon-yellow px-1.5 py-0.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
 }
 
 /* Loading / AI Working Running Animation */
 .loadingPanel {
-  @apply flex flex-col gap-2.5 py-2;
+  @apply flex flex-col gap-2 py-1;
 }
 
 .scannerTrack {
-  @apply w-full h-1.5 bg-slate-900 border border-cyan-500/30 overflow-hidden relative;
+  @apply w-full h-0.5 bg-slate-800/90 overflow-hidden relative;
 }
 
 .scannerProgress {
@@ -78,11 +74,11 @@
 }
 
 .runningStatusLine {
-  @apply font-thai text-xs sm:text-sm text-cyan-200 flex items-center gap-2;
+  @apply font-thai text-xs text-cyan-200/90 flex items-center gap-2;
 }
 
 .pulseDot {
-  @apply w-2 h-2 rounded-full bg-neon-blue shrink-0;
+  @apply w-1.5 h-1.5 rounded-full bg-neon-blue shrink-0;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -104,11 +100,11 @@
 }
 
 .tickerViewport {
-  @apply overflow-hidden border border-slate-800/80 bg-slate-950/70 px-2.5 py-1;
+  @apply overflow-hidden py-0.5;
 }
 
 .tickerText {
-  @apply font-mono text-[10px] text-slate-400 whitespace-nowrap block;
+  @apply font-mono text-[10px] text-slate-500 whitespace-nowrap block tabular-nums;
   will-change: transform;
 }
 
@@ -127,65 +123,68 @@
   }
 }
 
-/* Future Rank Prediction Highlight */
-.predictionBox {
-  @apply bg-gradient-to-r from-amber-950/45 via-yellow-950/30 to-slate-950/70 border border-amber-400/50 p-2.5 sm:p-3 flex flex-col gap-1;
-  box-shadow: 0 0 12px rgba(255, 210, 0, 0.08);
+/* Future Rank Prediction — flat typographic callout (no nested box) */
+.predictionBlock {
+  @apply flex flex-col gap-1;
 }
 
-.predictionHeader {
-  @apply flex items-center justify-between gap-2 flex-wrap;
+.predictionTop {
+  @apply flex items-baseline justify-between gap-2 flex-wrap;
 }
 
 .predictionLabel {
-  @apply font-thai text-[11px] font-bold text-amber-300 uppercase tracking-wide;
+  @apply font-thai text-[11px] font-medium text-slate-400;
 }
 
-.predictionRankBadge {
-  @apply font-thai text-xs sm:text-sm font-extrabold text-neon-yellow bg-black/50 border border-amber-400/40 px-2 py-0.5;
-  text-shadow: 0 0 8px rgba(255, 210, 0, 0.35);
+.predictionRank {
+  @apply font-thai text-sm sm:text-[15px] font-bold text-neon-yellow tabular-nums;
 }
 
 .predictionReason {
-  @apply font-thai text-xs text-amber-100/90 leading-relaxed;
+  @apply font-thai text-xs text-slate-300/90 leading-relaxed;
 }
 
 /* Main Commentary */
 .summaryText {
-  @apply font-thai text-xs sm:text-[13.5px] text-slate-100 leading-relaxed whitespace-pre-line;
+  @apply font-thai text-[13px] text-slate-200 leading-relaxed whitespace-pre-line;
 }
 
-.roastQuote {
-  @apply bg-gradient-to-r from-fuchsia-950/40 via-purple-950/30 to-slate-950/60 border-l-4 border-neon-red px-3 py-2 font-thai text-xs sm:text-[13px] font-semibold text-rose-200 italic leading-relaxed;
-}
-
-/* Strengths & Weaknesses Grid */
+/* Strengths & Weaknesses — borderless typographic columns */
 .swGrid {
-  @apply grid grid-cols-1 sm:grid-cols-2 gap-2.5;
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1;
 }
 
-.strengthBox {
-  @apply bg-emerald-950/20 border border-emerald-500/35 p-2.5 flex flex-col gap-1.5;
+.swColumn {
+  @apply flex flex-col gap-1.5;
 }
 
-.weaknessBox {
-  @apply bg-rose-950/20 border border-rose-500/35 p-2.5 flex flex-col gap-1.5;
+.swHeading {
+  @apply font-thai text-xs font-bold text-slate-200 flex items-center gap-1.5;
 }
 
-.swTitleStrength {
-  @apply font-thai text-xs font-extrabold text-emerald-400 flex items-center gap-1;
+.dotStrength {
+  @apply w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0;
 }
 
-.swTitleWeakness {
-  @apply font-thai text-xs font-extrabold text-rose-400 flex items-center gap-1;
+.dotWeakness {
+  @apply w-1.5 h-1.5 rounded-full bg-rose-400 shrink-0;
 }
 
 .swList {
-  @apply flex flex-col gap-1 font-thai text-[11.5px] sm:text-xs text-slate-200 leading-snug;
+  @apply flex flex-col gap-1 font-thai text-xs text-slate-300/90 leading-snug;
 }
 
 .swItem {
   @apply flex items-start gap-1.5;
+}
+
+.swBullet {
+  @apply text-slate-500 shrink-0 select-none;
+}
+
+/* Subtle editorial quote without neon/purple box */
+.roastQuote {
+  @apply border-l border-slate-700 pl-3 font-thai text-xs text-slate-300 italic leading-relaxed;
 }
 
 .cursor {
@@ -209,9 +208,9 @@
 }
 
 .metaFooter {
-  @apply flex items-center justify-between gap-2 flex-wrap border-t border-slate-800/80 pt-2 text-[10px] font-mono text-slate-500;
+  @apply flex items-center justify-between gap-2 flex-wrap pt-1 text-[10px] font-mono text-slate-500 tabular-nums;
 }
 
-.errorBox {
-  @apply bg-slate-950/80 border border-amber-500/40 p-3 font-thai text-xs text-amber-200/90 flex flex-col gap-1.5;
+.errorNotice {
+  @apply font-thai text-xs text-amber-300/90 flex items-center justify-between gap-2 flex-wrap py-1;
 }

@@ -57,7 +57,7 @@
 }
 
 .profileCard {
-  @apply lg:col-span-5 flex flex-col justify-between gap-6;
+  @apply lg:col-span-5 flex flex-col gap-5;
 }
 
 .statsCard {
@@ -130,78 +130,84 @@
 }
 
 .feedbackDossier {
-  @apply flex flex-col gap-3 mt-2;
+  @apply flex flex-col gap-2.5 border-t border-slate-800/80 pt-4;
 }
 
 .sectionLabel {
-  @apply font-pixel text-[8px] text-slate-500 uppercase tracking-widest block border-b border-slate-800/80 pb-1.5;
+  @apply font-pixel text-[8px] text-slate-500 uppercase tracking-widest block pb-1;
 }
 
 .feedbackGrid {
-  @apply grid grid-cols-2 gap-4;
+  @apply grid grid-cols-2 divide-x divide-slate-800/80;
 }
 
 .feedbackBoxLikes {
-  @apply bg-emerald-950/20 border-2 border-emerald-500/30 p-3 flex flex-col items-center justify-center text-center rounded-none select-none;
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.1);
+  @apply py-2 pr-3 flex items-center gap-3 select-none;
 }
 
 .feedbackBoxDislikes {
-  @apply bg-rose-950/20 border-2 border-rose-500/30 p-3 flex flex-col items-center justify-center text-center rounded-none select-none;
-  box-shadow: 0 0 8px rgba(244, 63, 94, 0.1);
+  @apply py-2 pl-4 flex items-center gap-3 select-none;
 }
 
 .feedbackEmoji {
-  @apply text-xl mb-1;
+  @apply text-base shrink-0;
 }
 
 .feedbackValue {
-  @apply text-xl font-bold font-tech text-slate-100;
+  @apply text-xl font-bold font-tech text-slate-100 tabular-nums leading-none;
 }
 
 .feedbackLabel {
-  @apply text-[7px] font-pixel text-slate-400 mt-1 uppercase tracking-wider;
+  @apply text-[7px] font-pixel text-slate-500 mt-1 uppercase tracking-wider block;
 }
 
 /* Stats Card Styling */
 .cardTitle {
-  @apply text-xs font-bold tracking-widest text-neon-yellow uppercase font-pixel border-b-2 border-slate-800 pb-3 mb-1;
+  @apply text-xs font-bold tracking-widest text-neon-yellow uppercase font-pixel border-b border-slate-800/80 pb-3;
   text-shadow: 0 0 6px rgba(255, 210, 0, 0.3);
 }
 
 .statsGrid {
-  @apply grid grid-cols-2 sm:grid-cols-4 gap-4;
+  @apply grid grid-cols-2 sm:grid-cols-4 border border-slate-800/80 bg-black/25 divide-y sm:divide-y-0 sm:divide-x divide-slate-800/80;
 }
 
 .statBox {
-  @apply bg-black/40 border-2 border-slate-800 p-4 flex flex-col items-center justify-center text-center rounded-none;
+  @apply p-3.5 sm:p-4 flex flex-col items-center justify-center text-center;
 }
 
 .statLabel {
-  @apply text-[8px] font-pixel text-slate-500 uppercase tracking-wider mb-2;
+  @apply text-[8px] font-pixel text-slate-500 uppercase tracking-wider mb-1.5;
 }
 
 .statValue {
-  @apply text-2xl font-bold font-tech text-white;
+  @apply text-2xl font-bold font-tech text-white tabular-nums;
 }
 
 .statValueBlue {
-  @apply text-2xl font-bold font-tech text-neon-blue;
-  text-shadow: 0 0 8px rgba(0, 210, 255, 0.3);
+  @apply text-2xl font-bold font-tech text-neon-blue tabular-nums;
+  text-shadow: 0 0 8px rgba(0, 210, 255, 0.25);
 }
 
 .statValueRed {
-  @apply text-2xl font-bold font-tech text-neon-red;
-  text-shadow: 0 0 8px rgba(255, 42, 95, 0.3);
+  @apply text-2xl font-bold font-tech text-neon-red tabular-nums;
+  text-shadow: 0 0 8px rgba(255, 42, 95, 0.25);
 }
 
 .statValueYellow {
-  @apply text-2xl font-bold font-tech text-neon-yellow;
-  text-shadow: 0 0 8px rgba(255, 210, 0, 0.3);
+  @apply text-2xl font-bold font-tech text-neon-yellow tabular-nums;
+  text-shadow: 0 0 8px rgba(255, 210, 0, 0.25);
+}
+
+.ledgerList {
+  @apply border-t border-b border-slate-800/80 divide-y divide-slate-800/70;
+}
+
+.ledgerRow {
+  @apply py-2.5 flex items-center justify-between gap-3;
 }
 
 .winRateProgressContainer {
-  @apply flex flex-col gap-2 bg-black/20 border border-slate-800 p-4 rounded-none;
+  @apply flex flex-col gap-2 pt-1;
 }
 
 .progressLabelRow {
@@ -234,15 +240,15 @@
 
 /* Lane Specific Metrics */
 .laneStatsGrid {
-  @apply grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-4;
+  @apply grid grid-cols-1 md:grid-cols-5 border border-slate-800/80 bg-black/25 divide-y md:divide-y-0 md:divide-x divide-slate-800/80;
 }
 
 .laneStatBox {
-  @apply bg-black/40 border-2 border-slate-800 p-4 flex flex-col justify-between gap-3 rounded-none;
+  @apply p-3.5 sm:p-4 flex flex-col justify-between gap-3;
 }
 
 .laneStatHeader {
-  @apply flex justify-between items-center border-b border-slate-800 pb-1.5;
+  @apply flex justify-between items-center border-b border-slate-800/80 pb-1.5;
 }
 
 .laneStatName {
@@ -251,7 +257,7 @@
 }
 
 .laneStatMatches {
-  @apply text-[7px] font-pixel text-slate-500 uppercase;
+  @apply text-[7px] font-pixel text-slate-500 uppercase tabular-nums;
 }
 
 .laneStatData {
@@ -263,7 +269,7 @@
 }
 
 .laneRecord {
-  @apply font-bold font-tech text-[11px];
+  @apply font-bold font-tech text-[11px] tabular-nums;
 }
 
 .winsText {
@@ -279,7 +285,7 @@
 }
 
 .laneWinRate {
-  @apply font-bold font-tech text-neon-yellow text-xs;
+  @apply font-bold font-tech text-neon-yellow text-xs tabular-nums;
 }
 
 .laneProgressBarOuter {

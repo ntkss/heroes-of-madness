@@ -5,6 +5,7 @@ import {
   isFirebaseConfigured,
   PlayerInsiderAnalysis,
 } from "@/utils/firebase";
+import { getFirebaseAdmin } from "@/utils/firebaseAdmin";
 import {
   formatDigestForGemini,
   INSIDER_CACHE_TTL_MS,
@@ -262,6 +263,7 @@ function sanitizeDigest(raw: unknown): PlayerInsiderDigest | null {
 
 /**
  * Verifies a Firebase Auth ID Token and optionally checks admin privileges.
+ * Uses Firebase Admin SDK when configured, falling back to Identity Toolkit REST API.
  */
 async function verifyFirebaseUser(
   idToken: string | null,
@@ -272,6 +274,37 @@ async function verifyFirebaseUser(
   }
   if (!idToken) {
     return { authenticated: false, isAdmin: false };
+  }
+
+  const admin = getFirebaseAdmin();
+  if (admin) {
+    try {
+      const decoded = await admin.adminAuth.verifyIdToken(idToken);
+      if (!options.checkAdmin) {
+        return { authenticated: true, uid: decoded.uid, isAdmin: false };
+      }
+
+      if (
+        decoded.email === "nattakit.suksaeng@gmail.com" &&
+        decoded.email_verified === true
+      ) {
+        return { authenticated: true, uid: decoded.uid, isAdmin: true };
+      }
+
+      const userSnap = await admin.adminDb
+        .collection("users")
+        .doc(decoded.uid)
+        .get();
+      const role = userSnap.exists ? userSnap.data()?.role : undefined;
+      return {
+        authenticated: true,
+        uid: decoded.uid,
+        isAdmin: role === "admin",
+      };
+    } catch (err) {
+      console.warn("[Insider API] Admin SDK token verification failed:", err);
+      return { authenticated: false, isAdmin: false };
+    }
   }
 
   const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
@@ -605,12 +638,25 @@ export async function POST(request: Request) {
       }
     }
 
+    const admin = getFirebaseAdmin();
+
     // 2.5 Global AI Insight kill-switch check (configured in /settings -> config/aiSystem)
-    if (db) {
+    if (admin || db) {
       try {
-        const aiCfgSnap = await getDoc(doc(db, "config", "aiSystem"));
-        if (aiCfgSnap.exists() && aiCfgSnap.data()?.enabled === false) {
-          const reason = clampStr(aiCfgSnap.data()?.disabledReason, 120);
+        let aiCfgData: Record<string, unknown> | undefined;
+        if (admin) {
+          const snap = await admin.adminDb
+            .collection("config")
+            .doc("aiSystem")
+            .get();
+          if (snap.exists) aiCfgData = snap.data();
+        } else if (db) {
+          const snap = await getDoc(doc(db, "config", "aiSystem"));
+          if (snap.exists()) aiCfgData = snap.data();
+        }
+
+        if (aiCfgData && aiCfgData.enabled === false) {
+          const reason = clampStr(aiCfgData.disabledReason, 120);
           return jsonNoStore(
             {
               error: "AI_INSIGHT_DISABLED",
@@ -648,18 +694,31 @@ export async function POST(request: Request) {
 
     // 4. Server-side Firestore player verification & authoritative cache check
     let serverTotalMatches: number | null = null;
-    if (db && !digest.playerId.toLowerCase().startsWith("local_")) {
+    if ((admin || db) && !digest.playerId.toLowerCase().startsWith("local_")) {
       try {
-        const playerDocRef = doc(db, "players", digest.playerId);
-        const snap = await getDoc(playerDocRef);
-        if (!snap.exists()) {
+        let playerExists = false;
+        let playerData: Record<string, unknown> | undefined;
+
+        if (admin) {
+          const snap = await admin.adminDb
+            .collection("players")
+            .doc(digest.playerId)
+            .get();
+          playerExists = snap.exists;
+          playerData = snap.data();
+        } else if (db) {
+          const snap = await getDoc(doc(db, "players", digest.playerId));
+          playerExists = snap.exists();
+          playerData = snap.data();
+        }
+
+        if (!playerExists || !playerData) {
           return jsonNoStore(
             { error: "PLAYER_NOT_FOUND", message: "ไม่พบข้อมูลผู้เล่นในระบบ" },
             404,
           );
         }
 
-        const playerData = snap.data();
         if (typeof playerData.name === "string" && playerData.name.trim()) {
           digest.name = clampStr(playerData.name, 40, digest.name);
         }
@@ -828,19 +887,34 @@ export async function POST(request: Request) {
 
     const analysis = await pendingPromise;
 
-    // 8. Best-effort server-side Firestore persistence (also synced by client Dual Storage)
+    // 8. Server-side Firestore persistence via Firebase Admin SDK (preferred) or client SDK fallback
     let persistedServerSide = false;
-    if (db && !digest.playerId.toLowerCase().startsWith("local_")) {
-      try {
-        await updateDoc(doc(db, "players", digest.playerId), {
-          insiderAnalysis: analysis,
-        });
-        persistedServerSide = true;
-      } catch (writeErr) {
-        console.warn(
-          "[Insider API] Server updateDoc skipped (client will persist):",
-          writeErr,
-        );
+    if (!digest.playerId.toLowerCase().startsWith("local_")) {
+      if (admin) {
+        try {
+          await admin.adminDb
+            .collection("players")
+            .doc(digest.playerId)
+            .update({ insiderAnalysis: analysis });
+          persistedServerSide = true;
+        } catch (writeErr) {
+          console.error(
+            "[Insider API] Firebase Admin Firestore update failed:",
+            writeErr,
+          );
+        }
+      } else if (db) {
+        try {
+          await updateDoc(doc(db, "players", digest.playerId), {
+            insiderAnalysis: analysis,
+          });
+          persistedServerSide = true;
+        } catch (writeErr) {
+          console.warn(
+            "[Insider API] Server updateDoc skipped (Firebase Admin not configured yet):",
+            writeErr,
+          );
+        }
       }
     }
 
@@ -885,9 +959,39 @@ export async function DELETE(request: Request) {
     lastPlayerGenAt.clear();
     inFlightGenerations.clear();
 
+    let clearedFirestoreCount = 0;
+    const admin = getFirebaseAdmin();
+    if (admin) {
+      try {
+        const playersSnap = await admin.adminDb.collection("players").get();
+        const batch = admin.adminDb.batch();
+        let hasOps = false;
+        playersSnap.forEach((docSnap) => {
+          const data = docSnap.data();
+          if (
+            data.insiderAnalysis !== undefined &&
+            data.insiderAnalysis !== null
+          ) {
+            batch.update(docSnap.ref, { insiderAnalysis: null });
+            clearedFirestoreCount++;
+            hasOps = true;
+          }
+        });
+        if (hasOps) {
+          await batch.commit();
+        }
+      } catch (dbErr) {
+        console.error(
+          "[Insider API] Firebase Admin DELETE batch failed:",
+          dbErr,
+        );
+      }
+    }
+
     return jsonNoStore({
       success: true,
       clearedMemoryEntries,
+      clearedFirestoreCount,
     });
   } catch (err) {
     console.error("[Insider API] DELETE cache error:", err);

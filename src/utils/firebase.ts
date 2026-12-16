@@ -2463,13 +2463,19 @@ const LOCAL_INSIDER_CACHE_PREFIX = "hom_insider_cache_v1_";
 export async function savePlayerInsiderAnalysis(
   playerId: string,
   analysis: PlayerInsiderAnalysis | null,
+  options: { syncFirestore?: boolean } = {},
 ): Promise<boolean> {
   const cleanId = (playerId || "").trim();
   if (!cleanId) return false;
 
+  const shouldSyncFirestore = options.syncFirestore ?? true;
   let firestoreSaved = false;
 
-  if (db && !cleanId.toLowerCase().startsWith("local_")) {
+  if (
+    shouldSyncFirestore &&
+    db &&
+    !cleanId.toLowerCase().startsWith("local_")
+  ) {
     try {
       const docRef = doc(db, "players", cleanId);
       await updateDoc(docRef, {

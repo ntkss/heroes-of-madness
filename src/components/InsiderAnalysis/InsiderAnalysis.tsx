@@ -231,6 +231,7 @@ export default function InsiderAnalysis({
         const payload = (await res.json()) as {
           analysis?: PlayerInsiderAnalysis;
           cached?: boolean;
+          persistedServerSide?: boolean;
           message?: string;
           error?: string;
         };
@@ -243,7 +244,9 @@ export default function InsiderAnalysis({
 
         const result = payload.analysis;
 
-        await savePlayerInsiderAnalysis(player.id, result);
+        await savePlayerInsiderAnalysis(player.id, result, {
+          syncFirestore: !payload.persistedServerSide && isAdmin,
+        });
         onAnalysisSaved?.(result);
 
         setGeneratedAnalysis(result);
@@ -268,7 +271,7 @@ export default function InsiderAnalysis({
         isFetchingRef.current = false;
       }
     },
-    [digest, player.id, user, onAnalysisSaved],
+    [digest, player.id, user, isAdmin, onAnalysisSaved],
   );
 
   useEffect(() => {

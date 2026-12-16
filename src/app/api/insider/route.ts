@@ -966,7 +966,7 @@ export async function DELETE(request: Request) {
         const playersSnap = await admin.adminDb.collection("players").get();
         const batch = admin.adminDb.batch();
         let hasOps = false;
-        playersSnap.forEach((docSnap) => {
+        for (const docSnap of playersSnap.docs) {
           const data = docSnap.data();
           if (
             data.insiderAnalysis !== undefined &&
@@ -976,7 +976,7 @@ export async function DELETE(request: Request) {
             clearedFirestoreCount++;
             hasOps = true;
           }
-        });
+        }
         if (hasOps) {
           await batch.commit();
         }

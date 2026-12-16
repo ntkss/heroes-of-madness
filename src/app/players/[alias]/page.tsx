@@ -754,23 +754,19 @@ export default function PlayerProfilePage({ params }: PageProps) {
           <div className={styles.headerTitleContainer}>
             <h1
               className={`${styles.headerTitle} ${
-                isChampion
-                  ? "bg-gradient-to-r from-amber-300 via-neon-yellow to-amber-500"
-                  : ""
+                isChampion ? "text-neon-yellow" : ""
               }`}
             >
               HEROES OF MADNESS
             </h1>
             <p
               className={`${styles.headerSubtitle} ${
-                isChampion
-                  ? "text-amber-400 [text-shadow:0_0_8px_rgba(255,210,0,0.8)]"
-                  : ""
+                isChampion ? "text-amber-300" : ""
               }`}
             >
               {isChampion
-                ? "👑 HALL OF FAME CHAMPION DOSSIER"
-                : "🎮 FIGHTER INFORMATION DOSSIER"}
+                ? "👑 Hall of Fame Champion Dossier"
+                : "🎮 Fighter Information Dossier"}
             </p>
           </div>
         </header>
@@ -797,18 +793,18 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
                 {/* Champion Gold Banner */}
                 {isChampion && (
-                  <div className="mb-2 bg-gradient-to-r from-amber-500/20 via-neon-yellow/30 to-amber-500/20 border-2 border-amber-400 p-3 text-center relative overflow-hidden shadow-[0_0_20px_rgba(255,210,0,0.5)] animate-pulse">
-                    <div className="flex items-center justify-center gap-2 text-neon-yellow font-pixel text-xs font-bold tracking-widest uppercase [text-shadow:0_0_12px_rgba(255,210,0,0.9)]">
+                  <div className="mb-1 bg-amber-500/10 border border-amber-400/60 p-3 text-center relative overflow-hidden">
+                    <div className="flex items-center justify-center gap-2 text-neon-yellow font-thai text-sm font-bold tracking-wide">
                       <span>👑</span>
                       <span>
                         {wonSeasons.length > 1
-                          ? `${wonSeasons.length}x SEASON CHAMPION`
-                          : `SEASON ${wonSeasons[0].id} CHAMPION`}
+                          ? `${wonSeasons.length}x Season Champion`
+                          : `Season ${wonSeasons[0].id} Champion`}
                       </span>
                       <span>👑</span>
                     </div>
-                    <div className="text-[9px] font-mono text-amber-200 mt-1 uppercase tracking-wider">
-                      HALL OF FAME INDUCTEE •{" "}
+                    <div className="text-xs font-thai text-amber-200/90 mt-0.5">
+                      Hall of Fame ·{" "}
                       {wonSeasons.map((s) => s.name || `S${s.id}`).join(", ")}
                     </div>
                   </div>
@@ -818,23 +814,23 @@ export default function PlayerProfilePage({ params }: PageProps) {
                 {!isChampion && isLastPlace && (
                   <Link
                     href="/hall-of-fame?tab=last"
-                    className={`mb-2 block p-3 text-center relative overflow-hidden transition-all hover:brightness-110 ${
+                    className={`mb-1 block p-3 text-center relative overflow-hidden transition-colors hover:brightness-110 ${
                       lastPlaceSeasons.length >= 2
-                        ? "bg-gradient-to-r from-black via-zinc-800/85 to-black border-2 border-white shadow-[0_0_20px_rgba(255,255,255,0.45)] animate-pulse"
-                        : "bg-gradient-to-r from-black via-zinc-900/90 to-black border-2 border-zinc-400/85 shadow-[0_0_16px_rgba(212,212,216,0.35)]"
+                        ? "bg-zinc-900 border border-white/80"
+                        : "bg-zinc-950 border border-zinc-400/75"
                     }`}
                   >
-                    <div className="flex items-center justify-center gap-2 text-white font-pixel text-xs font-bold tracking-widest uppercase [text-shadow:0_0_10px_rgba(255,255,255,0.8)]">
+                    <div className="flex items-center justify-center gap-2 text-white font-thai text-sm font-bold tracking-wide">
                       <span>💩</span>
                       <span>
                         {lastPlaceSeasons.length > 1
-                          ? `${lastPlaceSeasons.length}x CURSED LAST PLACE`
-                          : `SEASON ${lastPlaceSeasons[0].id} LAST PLACE`}
+                          ? `${lastPlaceSeasons.length}x Cursed Last Place`
+                          : `Season ${lastPlaceSeasons[0].id} Last Place`}
                       </span>
                       <span>💩</span>
                     </div>
-                    <div className="text-[9px] font-mono text-zinc-300 mt-1 uppercase tracking-wider">
-                      HALL OF LAST •{" "}
+                    <div className="text-xs font-thai text-zinc-300 mt-0.5">
+                      Hall of Last ·{" "}
                       {lastPlaceSeasons
                         .map((s) => s.name || `S${s.id}`)
                         .join(", ")}
@@ -878,11 +874,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
                         /[\u0E00-\u0E7F]/.test(player.name)
                           ? styles.thaiFont
                           : styles.englishFont
-                      } ${
-                        isChampion
-                          ? "text-neon-yellow [text-shadow:0_0_15px_rgba(255,210,0,0.8)]"
-                          : ""
-                      }`}
+                      } ${isChampion ? "text-neon-yellow" : ""}`}
                     >
                       {player.name}
                     </h2>
@@ -892,7 +884,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
                       {isChampion && isLastPlace && (
                         <Link
                           href="/hall-of-fame?tab=last"
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-black via-zinc-800 to-black text-white font-pixel text-[9px] font-bold uppercase rounded border border-zinc-300 shadow-[0_0_10px_rgba(255,255,255,0.45)] hover:brightness-110 transition-all"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-zinc-900 text-white font-thai text-xs font-semibold rounded border border-zinc-400/70 hover:brightness-110 transition-colors"
                         >
                           <span>
                             💩 บ๊วย{" "}
@@ -903,7 +895,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
                         </Link>
                       )}
                       {underdogComebackSeasonCount > 0 && (
-                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white font-pixel text-[9px] font-bold uppercase rounded border border-amber-300 shadow-[0_0_10px_rgba(255,69,0,0.6)]">
+                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-orange-950/80 text-orange-200 font-thai text-xs font-semibold rounded border border-orange-400/60 tabular-nums">
                           <span>
                             {badgeConfig.underdogComeback.icon}{" "}
                             {badgeConfig.underdogComeback.name} x
@@ -912,7 +904,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
                         </div>
                       )}
                       {underdogMvpSeasonCount > 0 && (
-                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-purple-900 via-indigo-800 to-slate-900 text-purple-200 font-pixel text-[9px] font-bold uppercase rounded border border-purple-400 shadow-[0_0_10px_rgba(168,85,247,0.6)]">
+                        <div className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-purple-950/80 text-purple-200 font-thai text-xs font-semibold rounded border border-purple-400/60 tabular-nums">
                           <span>
                             {badgeConfig.underdogLosingMvp.icon}{" "}
                             {badgeConfig.underdogLosingMvp.name} x
@@ -923,10 +915,10 @@ export default function PlayerProfilePage({ params }: PageProps) {
                       {losingStreakStats.shameRank === 1 && (
                         <Link
                           href="/hall-of-fame?tab=shame"
-                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-gradient-to-r from-rose-700 via-red-600 to-rose-900 text-white font-sans text-[10px] font-bold rounded border border-rose-400 shadow-[0_0_10px_rgba(239,68,68,0.6)] hover:brightness-110 transition-all"
+                          className="inline-flex items-center gap-1.5 px-2 py-0.5 bg-rose-950/90 text-rose-200 font-thai text-xs font-semibold rounded border border-rose-400/70 hover:brightness-110 transition-colors tabular-nums"
                         >
                           <span>
-                            💀 HALL OF SHAME #1 (แพ้ติด{" "}
+                            💀 Hall of Shame #1 (แพ้ติด{" "}
                             {losingStreakStats.allModesMaxStreak} ตา)
                           </span>
                         </Link>
@@ -934,12 +926,10 @@ export default function PlayerProfilePage({ params }: PageProps) {
                     </div>
                     <p
                       className={`${styles.playerRank} ${
-                        isChampion
-                          ? "text-amber-400 font-pixel font-bold [text-shadow:0_0_8px_rgba(255,210,0,0.6)]"
-                          : ""
+                        isChampion ? "text-amber-300 font-bold" : ""
                       }`}
                     >
-                      {player.current_rank.toUpperCase()}
+                      {player.current_rank}
                     </p>
 
                     {/* Edit Profile Button (Visible only to authenticated users) */}
@@ -1477,13 +1467,13 @@ export default function PlayerProfilePage({ params }: PageProps) {
                                                 </span>
                                               )}
                                             </div>
-                                            <div className="flex items-center gap-1 text-[9px] font-pixel text-slate-400">
-                                              <span className="text-sky-400">
-                                                {pLane.toUpperCase()}
+                                            <div className="flex items-center gap-1 text-xs font-thai text-slate-400">
+                                              <span className="text-sky-400 font-medium">
+                                                {pLane}
                                               </span>
                                               {pHero && (
-                                                <span className="text-emerald-400 font-sans font-bold">
-                                                  • {pHero}
+                                                <span className="text-emerald-400 font-semibold">
+                                                  · {pHero}
                                                 </span>
                                               )}
                                             </div>
@@ -1589,7 +1579,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
                                         if (isWinningUnderdog) {
                                           return (
-                                            <span className="px-1.5 py-0.5 bg-gradient-to-r from-red-600 to-orange-500 text-white font-pixel text-[6px] font-bold rounded uppercase border border-amber-300/60 shadow-sm">
+                                            <span className="px-2 py-0.5 bg-orange-950/80 text-orange-200 font-thai text-[11px] font-semibold rounded border border-amber-400/50">
                                               {
                                                 badgeConfig.underdogComeback
                                                   .icon
@@ -1604,7 +1594,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
                                         if (isLosingMvp) {
                                           return (
-                                            <span className="px-1.5 py-0.5 bg-gradient-to-r from-purple-900 to-indigo-900 text-purple-200 font-pixel text-[6px] font-bold rounded uppercase border border-purple-400/60 shadow-sm">
+                                            <span className="px-2 py-0.5 bg-purple-950/80 text-purple-200 font-thai text-[11px] font-semibold rounded border border-purple-400/50">
                                               {
                                                 badgeConfig.underdogLosingMvp
                                                   .icon
@@ -1619,7 +1609,7 @@ export default function PlayerProfilePage({ params }: PageProps) {
 
                                         if (m.isUnderdogMatch) {
                                           return (
-                                            <span className="px-1 py-0.5 bg-slate-900 text-orange-400 font-pixel text-[6px] font-bold rounded border border-orange-500/40">
+                                            <span className="px-1.5 py-0.5 bg-slate-900 text-orange-300 font-thai text-[11px] font-semibold rounded border border-orange-500/40">
                                               {badgeConfig.underdogMatch.icon}{" "}
                                               {badgeConfig.underdogMatch.name}
                                             </span>
@@ -1755,16 +1745,16 @@ export default function PlayerProfilePage({ params }: PageProps) {
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5 bg-black/80 shrink-0">
-                  <span className="font-pixel text-[8.5px] sm:text-[10px] text-neon-yellow uppercase tracking-wider truncate">
-                    📸 MATCH RESULT SCREENSHOT •{" "}
+                  <span className="font-thai text-xs sm:text-sm font-semibold text-neon-yellow truncate">
+                    📸 Match Result Screenshot ·{" "}
                     {formatDate(previewResultImage.date)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setPreviewResultImage(null)}
-                    className="font-pixel text-[8px] text-slate-300 hover:text-white bg-rose-950/60 hover:bg-rose-600 border border-rose-500/50 px-2.5 py-1 cursor-pointer transition-colors uppercase shrink-0"
+                    className="font-thai text-xs font-semibold text-slate-300 hover:text-white bg-rose-950/60 hover:bg-rose-600 border border-rose-500/50 px-2.5 py-1 cursor-pointer transition-colors shrink-0 focus-visible:outline-2 focus-visible:outline-neon-yellow focus-visible:outline-offset-2"
                   >
-                    ✕ CLOSE
+                    ✕ ปิด
                   </button>
                 </div>
                 <div

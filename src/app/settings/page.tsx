@@ -28,6 +28,7 @@ import {
   saveBadgeConfig,
   fetchAiSystemConfig,
   saveAiSystemConfig,
+  clearAllInsiderCache,
 } from "@/utils/firebase";
 import { useAuth } from "@/utils/AuthContext";
 import PWAInstallPrompt from "@/components/PWAInstallPrompt";
@@ -66,6 +67,7 @@ export default function SettingsPage() {
   const [aiEnabled, setAiEnabled] = useState(true);
   const [aiDisabledReason, setAiDisabledReason] = useState("");
   const [aiSaving, setAiSaving] = useState(false);
+  const [aiCacheClearing, setAiCacheClearing] = useState(false);
   const [aiSuccess, setAiSuccess] = useState("");
   const [aiError, setAiError] = useState("");
 
@@ -356,6 +358,50 @@ export default function SettingsPage() {
   const handleSaveAiSettings = async (e: React.FormEvent) => {
     e.preventDefault();
     await handleToggleAiSwitch(aiEnabled);
+  };
+
+  const handleClearAllAiCache = async () => {
+    const confirmed = window.confirm(
+      "ต้องการล้างแคช AI Insight (คลุกวงใน) ของผู้เล่นทุกคนทั้งระบบใช่หรือไม่?\n\nระบบจะล้างข้อมูลใน Firestore (/players/*), Server Memory Cache และ LocalStorage (ผู้ใช้ที่ล็อกอินจะวิเคราะห์ใหม่เมื่อเข้าหน้าโปรไฟล์ถัดไป)",
+    );
+    if (!confirmed) return;
+
+    setAiError("");
+    setAiSuccess("");
+    setAiCacheClearing(true);
+    try {
+      const headers: Record<string, string> = {};
+      if (currentAdmin) {
+        try {
+          const idToken = await currentAdmin.getIdToken();
+          if (idToken) headers.Authorization = `Bearer ${idToken}`;
+        } catch {
+          // Proceed; server checks token when Firebase is configured
+        }
+      }
+
+      const [clientRes, apiRes] = await Promise.all([
+        clearAllInsiderCache(),
+        fetch("/api/insider", { method: "DELETE", headers }),
+      ]);
+
+      if (!apiRes.ok) {
+        const errBody = (await apiRes.json().catch(() => ({}))) as {
+          message?: string;
+        };
+        throw new Error(errBody.message || "ไม่สามารถล้างแคชบนเซิร์ฟเวอร์ได้");
+      }
+
+      setAiSuccess(
+        `ล้าง AI Cache ทั้งระบบสำเร็จ (ล้างข้อมูลผู้เล่น ${clientRes.clearedCount} รายการ)`,
+      );
+    } catch (err) {
+      setAiError(
+        err instanceof Error ? err.message : "ล้าง AI Cache ไม่สำเร็จ",
+      );
+    } finally {
+      setAiCacheClearing(false);
+    }
   };
 
   const handleDownloadBackup = async () => {
@@ -1808,10 +1854,36 @@ export default function SettingsPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={aiSaving}
+                    disabled={aiSaving || aiCacheClearing}
                     className={styles.applyBtn}
                   >
                     {aiSaving ? "SAVING..." : "SAVE AI SETTINGS"}
+                  </button>
+                </div>
+
+                {/* Admin-only Clear All AI Cache Section */}
+                <div className="border-t border-slate-800 pt-5 mt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="flex flex-col gap-1">
+                    <span className="font-thai text-sm font-bold text-rose-300">
+                      ล้างแคช AI Insight ทั้งระบบ (Clear All AI Cache)
+                    </span>
+                    <span className="font-thai text-xs text-slate-400">
+                      ลบข้อมูล <code>insiderAnalysis</code>{" "}
+                      ของผู้เล่นทุกคนออกจาก Firestore, Server Cache และ
+                      LocalStorage (อายุ cache ปกติ 5 วัน)
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void handleClearAllAiCache();
+                    }}
+                    disabled={aiCacheClearing || aiSaving}
+                    className="font-pixel text-[8.5px] text-rose-200 bg-rose-950/70 hover:bg-rose-600 hover:text-white border border-rose-500/60 px-4 py-2.5 transition-colors cursor-pointer uppercase font-bold disabled:opacity-50 shrink-0"
+                  >
+                    {aiCacheClearing
+                      ? "CLEARING CACHE..."
+                      : "🗑️ CLEAR ALL AI CACHE"}
                   </button>
                 </div>
               </form>

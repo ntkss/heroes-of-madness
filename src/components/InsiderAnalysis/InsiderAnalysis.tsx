@@ -14,8 +14,11 @@ import {
   PlayerInsiderAnalysis,
   Season,
   getLocalInsiderAnalysis,
+  isFirebaseConfigured,
   savePlayerInsiderAnalysis,
 } from "@/utils/firebase";
+import { useAuth } from "@/utils/AuthContext";
+import GoogleLoginButton from "@/components/GoogleLoginButton";
 import { buildPlayerInsiderDigest, isInsiderCacheValid } from "@/utils/insider";
 import styles from "./styles.module.css";
 
@@ -67,6 +70,7 @@ export default function InsiderAnalysis({
   user,
   onAnalysisSaved,
 }: InsiderAnalysisProps) {
+  const { loading: authLoading } = useAuth();
   const [generatedAnalysis, setGeneratedAnalysis] =
     useState<PlayerInsiderAnalysis | null>(null);
   const [wasLoadedFromServerCache, setWasLoadedFromServerCache] =
@@ -268,12 +272,14 @@ export default function InsiderAnalysis({
   );
 
   useEffect(() => {
-    const visitKey = `${player.id}:${digest.dataHash}`;
+    const visitKey = `${player.id}:${digest.dataHash}:${user ? user.uid : "guest"}`;
     if (triggeredHashRef.current === visitKey) return;
     if (cachedAnalysis) {
       triggeredHashRef.current = visitKey;
       return;
     }
+    if (authLoading) return;
+    if (isFirebaseConfigured && !user) return;
 
     const timer = setTimeout(() => {
       if (triggeredHashRef.current === visitKey) return;
@@ -282,7 +288,14 @@ export default function InsiderAnalysis({
     }, 0);
 
     return () => clearTimeout(timer);
-  }, [player.id, digest.dataHash, cachedAnalysis, runInsiderGeneration]);
+  }, [
+    player.id,
+    digest.dataHash,
+    cachedAnalysis,
+    authLoading,
+    user,
+    runInsiderGeneration,
+  ]);
 
   const handleAdminReset = useCallback(async () => {
     if (!isAdmin || isLoading) return;
@@ -489,6 +502,28 @@ export default function InsiderAnalysis({
           </div>
         </div>
       )}
+
+      {/* Auth check in progress when no cache is available */}
+      {!isLoading && !analysis && authLoading && (
+        <div className="font-thai text-xs text-slate-400 py-1">
+          กำลังตรวจสอบสิทธิ์ผู้ใช้...
+        </div>
+      )}
+
+      {/* Google Login Gate when uncached & user not signed in */}
+      {!isLoading &&
+        !analysis &&
+        !authLoading &&
+        isFirebaseConfigured &&
+        !user && (
+          <div className="flex flex-col gap-3 py-1">
+            <p className="font-thai text-[13.5px] text-slate-300 leading-relaxed">
+              ยังไม่มีบทวิเคราะห์ล่าสุดสำหรับผู้เล่นนี้ เข้าสู่ระบบด้วย Google
+              เพื่อเริ่มวิเคราะห์คลุกวงในด้วย AI
+            </p>
+            <GoogleLoginButton label="เข้าสู่ระบบด้วย Google เพื่อวิเคราะห์" />
+          </div>
+        )}
 
       {/* Error / Key Missing Notice */}
       {!isLoading && errorMsg && !analysis && (

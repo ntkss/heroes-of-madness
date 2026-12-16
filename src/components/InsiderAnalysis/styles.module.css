@@ -1,7 +1,7 @@
 @reference "../../app/globals.css";
 
 .insiderSection {
-  @apply border-t border-slate-800/80 pt-4 flex flex-col gap-3;
+  @apply border-t border-slate-800/80 pt-4 flex flex-col gap-3.5;
 }
 
 .headerRow {
@@ -9,11 +9,12 @@
 }
 
 .titleGroup {
-  @apply flex items-center gap-2;
+  @apply flex items-center gap-2.5;
 }
 
 .titleText {
-  @apply font-thai text-sm font-bold text-slate-100 tracking-normal flex items-center gap-2;
+  @apply font-thai text-[15px] sm:text-base font-bold text-slate-50 tracking-normal flex items-center gap-2;
+  text-wrap: balance;
 }
 
 .statusDotCached {
@@ -25,7 +26,7 @@
 }
 
 .statusMeta {
-  @apply font-thai text-[11px] text-slate-500;
+  @apply font-thai text-xs text-slate-400;
 }
 
 .controlsGroup {
@@ -33,11 +34,11 @@
 }
 
 .textActionBtn {
-  @apply inline-flex items-center gap-1 font-thai text-[11px] font-medium text-slate-400 hover:text-slate-100 px-1.5 py-0.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
+  @apply inline-flex items-center gap-1 font-thai text-xs font-medium text-slate-400 hover:text-slate-100 px-1.5 py-0.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-neon-yellow focus-visible:outline-offset-2;
 }
 
 .resetActionBtn {
-  @apply inline-flex items-center gap-1 font-thai text-[11px] font-medium text-slate-400 hover:text-neon-yellow px-1.5 py-0.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed;
+  @apply inline-flex items-center gap-1 font-thai text-xs font-medium text-slate-400 hover:text-neon-yellow px-1.5 py-0.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-neon-yellow focus-visible:outline-offset-2;
 }
 
 /* Loading / AI Working Running Animation */
@@ -74,7 +75,7 @@
 }
 
 .runningStatusLine {
-  @apply font-thai text-xs text-cyan-200/90 flex items-center gap-2;
+  @apply font-thai text-[13px] text-slate-200 flex items-center gap-2;
 }
 
 .pulseDot {
@@ -104,7 +105,7 @@
 }
 
 .tickerText {
-  @apply font-mono text-[10px] text-slate-500 whitespace-nowrap block tabular-nums;
+  @apply font-mono text-[11px] text-slate-500 whitespace-nowrap block tabular-nums;
   will-change: transform;
 }
 
@@ -123,7 +124,7 @@
   }
 }
 
-/* Future Rank Prediction — flat typographic callout (no nested box) */
+/* Future Rank Prediction — forums/[slug] readable sans, zero text effects */
 .predictionBlock {
   @apply flex flex-col gap-1;
 }
@@ -133,25 +134,26 @@
 }
 
 .predictionLabel {
-  @apply font-thai text-[11px] font-medium text-slate-400;
+  @apply font-thai text-xs font-medium text-slate-400;
 }
 
 .predictionRank {
-  @apply font-thai text-sm sm:text-[15px] font-bold text-neon-yellow tabular-nums;
+  @apply font-thai text-[15px] sm:text-base font-bold text-neon-yellow tabular-nums;
 }
 
 .predictionReason {
-  @apply font-thai text-xs text-slate-300/90 leading-relaxed;
+  @apply font-thai text-[13.5px] sm:text-sm text-slate-300 leading-relaxed;
 }
 
-/* Main Commentary */
+/* Main Commentary — matched to forums/[slug] body readability */
 .summaryText {
-  @apply font-thai text-[13px] text-slate-200 leading-relaxed whitespace-pre-line;
+  @apply font-thai text-[15px] sm:text-[15.5px] text-slate-200 leading-[1.75] whitespace-pre-line;
+  word-break: break-word;
 }
 
-/* Strengths & Weaknesses — borderless typographic columns */
+/* Strengths & Weaknesses */
 .swGrid {
-  @apply grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1;
+  @apply grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1;
 }
 
 .swColumn {
@@ -159,7 +161,7 @@
 }
 
 .swHeading {
-  @apply font-thai text-xs font-bold text-slate-200 flex items-center gap-1.5;
+  @apply font-thai text-[13px] font-bold text-slate-100 flex items-center gap-1.5;
 }
 
 .dotStrength {
@@ -171,20 +173,19 @@
 }
 
 .swList {
-  @apply flex flex-col gap-1 font-thai text-xs text-slate-300/90 leading-snug;
+  @apply flex flex-col gap-1.5 font-thai text-[13px] sm:text-[13.5px] text-slate-300 leading-relaxed;
 }
 
 .swItem {
-  @apply flex items-start gap-1.5;
+  @apply flex items-start gap-2;
 }
 
 .swBullet {
   @apply text-slate-500 shrink-0 select-none;
 }
 
-/* Subtle editorial quote without neon/purple box */
 .roastQuote {
-  @apply border-l border-slate-700 pl-3 font-thai text-xs text-slate-300 italic leading-relaxed;
+  @apply border-l border-slate-700 pl-3 font-thai text-[13.5px] sm:text-sm text-slate-300 italic leading-relaxed;
 }
 
 .cursor {
@@ -208,9 +209,9 @@
 }
 
 .metaFooter {
-  @apply flex items-center justify-between gap-2 flex-wrap pt-1 text-[10px] font-mono text-slate-500 tabular-nums;
+  @apply flex items-center justify-between gap-2 flex-wrap pt-1 text-xs font-thai text-slate-500 tabular-nums;
 }
 
 .errorNotice {
-  @apply font-thai text-xs text-amber-300/90 flex items-center justify-between gap-2 flex-wrap py-1;
+  @apply font-thai text-[13px] text-amber-300/90 flex items-center justify-between gap-2 flex-wrap py-1;
 }

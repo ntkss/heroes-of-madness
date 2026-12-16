@@ -2530,6 +2530,80 @@ export function getLocalInsiderAnalysis(
   }
 }
 
+/**
+ * Clears all AI insider analysis caches across Firestore `/players/*` and LocalStorage (Admin only).
+ */
+export async function clearAllInsiderCache(): Promise<{
+  clearedCount: number;
+  firestoreCleared: boolean;
+}> {
+  let clearedCount = 0;
+  let firestoreCleared = false;
+
+  if (db) {
+    try {
+      const playersSnap = await getDocs(collection(db, "players"));
+      const batch = writeBatch(db);
+      let batchHasOps = false;
+
+      playersSnap.forEach((docSnap) => {
+        const data = docSnap.data();
+        if (
+          data.insiderAnalysis !== undefined &&
+          data.insiderAnalysis !== null
+        ) {
+          batch.update(docSnap.ref, { insiderAnalysis: null });
+          clearedCount++;
+          batchHasOps = true;
+        }
+      });
+
+      if (batchHasOps) {
+        await batch.commit();
+      }
+      firestoreCleared = true;
+    } catch (e) {
+      console.error("[Insider] Error clearing Firestore AI caches:", e);
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      const stored = localStorage.getItem(LOCAL_PLAYERS_KEY);
+      if (stored) {
+        const list = JSON.parse(stored) as DbPlayer[];
+        let localRemoved = 0;
+        const cleaned = list.map((p) => {
+          if (p.insiderAnalysis) {
+            localRemoved++;
+            return { ...p, insiderAnalysis: null };
+          }
+          return p;
+        });
+        localStorage.setItem(LOCAL_PLAYERS_KEY, JSON.stringify(cleaned));
+        if (!db) clearedCount = localRemoved;
+      }
+
+      const keysToDelete: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (
+          k &&
+          (k.startsWith(LOCAL_INSIDER_CACHE_PREFIX) ||
+            k.startsWith("hom_insider_cd_v1_"))
+        ) {
+          keysToDelete.push(k);
+        }
+      }
+      keysToDelete.forEach((k) => localStorage.removeItem(k));
+    } catch (e) {
+      console.warn("[Insider] Error clearing LocalStorage AI caches:", e);
+    }
+  }
+
+  return { clearedCount, firestoreCleared: firestoreCleared || !db };
+}
+
 // --- Auth & User Management Functions ---
 
 export interface DbUser {

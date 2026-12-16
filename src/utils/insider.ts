@@ -10,7 +10,7 @@ import { computeLosingStreaks, matchesPlayer } from "@/utils/winrate";
 import { normalizeLane } from "@/constants/heroes";
 
 export const INSIDER_PROMPT_VERSION = "v1";
-export const INSIDER_CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
+export const INSIDER_CACHE_TTL_MS = 5 * 24 * 60 * 60 * 1000; // 5 days
 
 export interface LaneStatDigest {
   lane: string;

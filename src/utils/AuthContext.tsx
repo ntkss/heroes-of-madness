@@ -9,6 +9,8 @@ import {
   bootstrapFirstAdmin,
   isFirebaseConfigured,
   handleGoogleRedirectResult,
+  signInWithGoogle,
+  signOutUser,
 } from "./firebase";
 
 interface AuthContextType {
@@ -30,14 +32,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(isFirebaseConfigured);
   const [isBootstrapPending, setIsBootstrapPending] = useState(false);
 
-  const login = async () => {
-    const { signInWithGoogle } = await import("./firebase");
+  const login = () => {
     return signInWithGoogle();
   };
 
-  const logout = async () => {
-    const { signOutUser } = await import("./firebase");
-    await signOutUser();
+  const logout = () => {
+    return signOutUser();
   };
 
   const checkBootstrap = async () => {

@@ -1,19 +1,17 @@
 @reference "../../app/globals.css";
 
 .bottomNav {
-  @apply fixed left-1/2 -translate-x-1/2 z-40 w-[calc(100%-1.5rem)] max-w-md;
-  bottom: max(0.625rem, calc(env(safe-area-inset-bottom, 0px) * 0.25 + 6px));
-}
-
-@media (display-mode: standalone) {
-  .bottomNav {
-    bottom: max(0.625rem, calc(env(safe-area-inset-bottom, 0px) * 0.25 + 4px));
-  }
+  @apply fixed left-1/2 -translate-x-1/2 z-40 max-w-md;
+  width: calc(
+    100% - 1.5rem - env(safe-area-inset-left, 0px) -
+      env(safe-area-inset-right, 0px)
+  );
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 0.5rem);
 }
 
 @media (min-width: 768px) {
   .bottomNav {
-    bottom: 1.25rem;
+    bottom: max(1.25rem, calc(env(safe-area-inset-bottom, 0px) + 0.75rem));
   }
 }
 
@@ -32,6 +30,8 @@
 .navItem {
   @apply flex-1 flex flex-col items-center justify-center py-1.5 px-1 sm:px-2.5 rounded-xl transition-all duration-200 select-none cursor-pointer relative min-h-[44px];
   color: #94a3b8;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
 }
 
 .navItemActive {

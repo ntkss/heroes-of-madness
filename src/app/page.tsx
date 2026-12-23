@@ -815,7 +815,7 @@ export default function Home() {
   return (
     <>
       {/* Floating Top-Left Season Ribbon Badge */}
-      <div className="fixed top-0 left-0 z-[100] flex items-center gap-1.5 bg-[#ffd200] border-r-2 border-b-2 border-white text-black font-pixel text-[10px] font-bold px-3.5 py-1 uppercase tracking-wider shadow-[0_4px_20px_rgba(255,210,0,0.6)] rounded-br-sm select-none">
+      <div className="fixed top-[env(safe-area-inset-top,0px)] left-[env(safe-area-inset-left,0px)] z-[100] flex items-center gap-1.5 bg-[#ffd200] border-r-2 border-b-2 border-white text-black font-pixel text-[10px] font-bold px-3.5 py-1 uppercase tracking-wider shadow-[0_4px_20px_rgba(255,210,0,0.6)] rounded-br-sm select-none">
         <span className="text-xs">🏆</span>
         <span>SEASON {activeSeasonId}</span>
       </div>
@@ -823,7 +823,7 @@ export default function Home() {
       <CRTOverlay isShaking={isShaking}>
         <div className="flex-grow flex flex-col justify-between">
           {/* Esports Header */}
-          <header className="border-b-4 border-neon-red bg-slate-950 pt-4 sm:pt-7 pb-3 sm:pb-4 px-3 sm:px-6 md:px-12 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 relative">
+          <header className="border-b-4 border-neon-red bg-slate-950 pt-[calc(1.75rem+env(safe-area-inset-top,0px))] sm:pt-[calc(2rem+env(safe-area-inset-top,0px))] pb-3 sm:pb-4 pl-[max(0.75rem,env(safe-area-inset-left,0px))] pr-16 sm:pl-[max(1.5rem,env(safe-area-inset-left,0px))] sm:pr-16 md:pl-12 md:pr-20 flex flex-col md:flex-row items-center justify-between gap-3 sm:gap-4 relative">
             {/* Decorative neon bottom bar line */}
             <div className="absolute bottom-0 left-0 w-full h-[3px] bg-gradient-to-r from-neon-blue via-neon-yellow to-neon-red" />
 
@@ -1079,7 +1079,7 @@ export default function Home() {
 
           {/* Retro Share Toast Notification */}
           {toast && (
-            <div className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom,0px)*0.35)] md:bottom-20 left-1/2 -translate-x-1/2 z-50 animate-bounce duration-500 exclude-from-capture">
+            <div className="fixed bottom-[calc(5.5rem+env(safe-area-inset-bottom,0px))] md:bottom-24 left-1/2 -translate-x-1/2 z-50 animate-bounce duration-500 exclude-from-capture">
               <div
                 className={`border-4 px-6 py-3 font-pixel text-[9px] tracking-widest uppercase flex items-center gap-3 shadow-2xl select-none min-w-[280px] justify-center ${
                   toast.type === "success"

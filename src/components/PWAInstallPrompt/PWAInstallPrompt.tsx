@@ -2,73 +2,42 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  registerServiceWorker,
   requestNotificationPermission,
   getNotificationPermissionState,
   sendLocalNotification,
   notifyMuster,
-  initMusterScheduler,
   NotificationPermissionState,
 } from "@/utils/notifications";
+import { usePWA } from "@/utils/PWAContext";
 import styles from "./styles.module.css";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
-}
 
 export default function PWAInstallPrompt({
   senderName,
 }: {
   senderName?: string;
 }) {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
-  const [isIOS, setIsIOS] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
+  const {
+    isIOS,
+    isStandalone,
+    hasUpdate,
+    isReloading,
+    promptInstall,
+    reloadApp,
+    hardReloadAndClearCache,
+  } = usePWA();
+
   const [showIOSModal, setShowIOSModal] = useState(false);
   const [notifState, setNotifState] =
     useState<NotificationPermissionState>("default");
   const [isMusterSending, setIsMusterSending] = useState(false);
 
   useEffect(() => {
-    // 1. Initialize Service Worker & Scheduler
-    registerServiceWorker();
-    const cleanupScheduler = initMusterScheduler();
-
-    // 2. Check Device & Permissions asynchronously to prevent cascading renders
-    const timer = setTimeout(() => {
+    const timer = window.setTimeout(() => {
       setNotifState(getNotificationPermissionState());
-
-      const isStandaloneMode =
-        window.matchMedia("(display-mode: standalone)").matches ||
-        (window.navigator as unknown as { standalone?: boolean }).standalone ===
-          true;
-      setIsStandalone(Boolean(isStandaloneMode));
-
-      const userAgent = window.navigator.userAgent.toLowerCase();
-      const isIOSDevice =
-        /iphone|ipad|ipod/.test(userAgent) ||
-        (window.navigator.platform === "MacIntel" &&
-          window.navigator.maxTouchPoints > 1);
-      setIsIOS(Boolean(isIOSDevice));
     }, 0);
 
-    // 3. Capture Android / Chrome beforeinstallprompt event
-    const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-    };
-
-    window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
-
     return () => {
-      clearTimeout(timer);
-      cleanupScheduler();
-      window.removeEventListener(
-        "beforeinstallprompt",
-        handleBeforeInstallPrompt,
-      );
+      window.clearTimeout(timer);
     };
   }, []);
 
@@ -79,14 +48,8 @@ export default function PWAInstallPrompt({
       return;
     }
 
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const choiceResult = await deferredPrompt.userChoice;
-      if (choiceResult.outcome === "accepted") {
-        setDeferredPrompt(null);
-        setIsStandalone(true);
-      }
-    } else {
+    const result = await promptInstall();
+    if (result === "unavailable") {
       alert(
         "สามารถติดตั้งแอปได้โดยแตะที่เมนูการตั้งค่าของเบราว์เซอร์ แล้วเลือก 'ติดตั้งแอป' (Install App) หรือ 'เพิ่มไปยังหน้าจอโฮม'",
       );
@@ -123,49 +86,92 @@ export default function PWAInstallPrompt({
 
   return (
     <>
-      <div className={styles.container}>
-        {/* 1. Install PWA Button (Visible if not in standalone mode) */}
-        {!isStandalone && (
+      <div className={styles.wrapper}>
+        {/* Mode Status Pill */}
+        <div className={styles.statusRow}>
+          <span
+            className={`${styles.modeBadge} ${
+              isStandalone
+                ? styles.modeBadgeStandalone
+                : styles.modeBadgeBrowser
+            }`}
+          >
+            {isStandalone
+              ? "📱 โหมด WebApp (Standalone)"
+              : "🌐 โหมดเบราว์เซอร์"}
+          </span>
+        </div>
+
+        <div className={styles.container}>
+          {/* 1. Install PWA Button (Visible if not in standalone mode) */}
+          {!isStandalone && (
+            <button
+              type="button"
+              onClick={handleInstallClick}
+              className={`${styles.actionBtn} ${styles.installBtn}`}
+              title="ติดตั้งสัญลักษณ์แอป Heroes of Madness ลงหน้าจอโฮม"
+            >
+              <span>📲 ติดตั้งแอป (PWA)</span>
+            </button>
+          )}
+
+          {/* 2. Update Available Button */}
+          {hasUpdate && (
+            <button
+              type="button"
+              onClick={reloadApp}
+              disabled={isReloading}
+              className={`${styles.actionBtn} ${styles.updateBtn}`}
+              title="มีเวอร์ชันใหม่พร้อมใช้งาน แตะเพื่ออัปเดตทันที"
+            >
+              <span>{isReloading ? "⏳ กำลังอัปเดต..." : "⚡ อัปเดตแอป"}</span>
+            </button>
+          )}
+
+          {/* 3. Force Reload & Clear Cache Button */}
           <button
             type="button"
-            onClick={handleInstallClick}
-            className={`${styles.actionBtn} ${styles.installBtn}`}
-            title="ติดตั้งสัญลักษณ์แอป Heroes of Madness ลงหน้าจอโฮม"
+            onClick={hardReloadAndClearCache}
+            disabled={isReloading}
+            className={`${styles.actionBtn} ${styles.reloadBtn}`}
+            title="ล้างแคชของ Service Worker และรีโหลดหน้าเว็บใหม่ทั้งหมด"
           >
-            <span>📲 ติดตั้งแอป (PWA)</span>
+            <span>
+              {isReloading ? "⏳ กำลังรีโหลด..." : "🔄 รีโหลด & ล้างแคช"}
+            </span>
           </button>
-        )}
 
-        {/* 2. Notification Control */}
-        <button
-          type="button"
-          onClick={handleNotificationClick}
-          className={`${styles.actionBtn} ${
-            notifState === "granted"
-              ? styles.notifyBtnActive
-              : styles.notifyBtnInactive
-          }`}
-          title="เปิด/ตรวจสอบการแจ้งเตือนสุ่มทีมและเรียกระดมพล"
-        >
-          <span>
-            {notifState === "granted"
-              ? "🔔 แจ้งเตือน: เปิดแล้ว"
-              : "🔕 เปิดแจ้งเตือน"}
-          </span>
-        </button>
+          {/* 4. Notification Control */}
+          <button
+            type="button"
+            onClick={handleNotificationClick}
+            className={`${styles.actionBtn} ${
+              notifState === "granted"
+                ? styles.notifyBtnActive
+                : styles.notifyBtnInactive
+            }`}
+            title="เปิด/ตรวจสอบการแจ้งเตือนสุ่มทีมและเรียกระดมพล"
+          >
+            <span>
+              {notifState === "granted"
+                ? "🔔 แจ้งเตือน: เปิดแล้ว"
+                : "🔕 เปิดแจ้งเตือน"}
+            </span>
+          </button>
 
-        {/* 3. Call to Arms Button (เรียกระดมพล) */}
-        <button
-          type="button"
-          onClick={handleCallToArms}
-          disabled={isMusterSending}
-          className={`${styles.actionBtn} ${styles.musterBtn}`}
-          title="เรียกระดมพลผู้เล่นทุกคนเข้าเล่นเกมเดี๋ยวนี้ (ส่งแจ้งเตือนเข้าเครื่อง & กลุ่ม LINE)"
-        >
-          <span>
-            {isMusterSending ? "⏳ กำลังระดมพล..." : "📢 เรียกระดมพล"}
-          </span>
-        </button>
+          {/* 5. Call to Arms Button (เรียกระดมพล) */}
+          <button
+            type="button"
+            onClick={handleCallToArms}
+            disabled={isMusterSending}
+            className={`${styles.actionBtn} ${styles.musterBtn}`}
+            title="เรียกระดมพลผู้เล่นทุกคนเข้าเล่นเกมเดี๋ยวนี้ (ส่งแจ้งเตือนเข้าเครื่อง & กลุ่ม LINE)"
+          >
+            <span>
+              {isMusterSending ? "⏳ กำลังระดมพล..." : "📢 เรียกระดมพล"}
+            </span>
+          </button>
+        </div>
       </div>
 
       {/* iOS Safari Installation Guide Modal */}
@@ -186,6 +192,7 @@ export default function PWAInstallPrompt({
                 type="button"
                 onClick={() => setShowIOSModal(false)}
                 className={styles.closeBtn}
+                aria-label="ปิดหน้าต่างแนะนำการติดตั้ง"
               >
                 ✕
               </button>

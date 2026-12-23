@@ -1,5 +1,5 @@
 // Heroes of Madness - PWA Service Worker
-const CACHE_NAME = "hom-cache-v1";
+const CACHE_NAME = "hom-cache-v2";
 const STATIC_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -7,6 +7,73 @@ const STATIC_ASSETS = [
   "/icon-512.png",
   "/apple-touch-icon.png",
 ];
+
+const OFFLINE_FALLBACK_HTML = `<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#050508" />
+    <title>Offline - Heroes of Madness</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px)) calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
+        background: #050508;
+        color: #f1f5f9;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        text-align: center;
+      }
+      .card {
+        max-width: 380px;
+        width: 100%;
+        padding: 2rem 1.5rem;
+        background: #101016;
+        border: 2px solid #00d2ff;
+        border-radius: 12px;
+        box-shadow: 0 0 30px rgba(0, 210, 255, 0.2);
+      }
+      .icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.25rem;
+        letter-spacing: 0.05em;
+        color: #ffd200;
+      }
+      p {
+        margin: 0 0 1.5rem;
+        font-size: 0.9rem;
+        line-height: 1.6;
+        color: #94a3b8;
+      }
+      button {
+        min-height: 44px;
+        padding: 0.75rem 1.5rem;
+        border: 2px solid #00d2ff;
+        border-radius: 8px;
+        background: rgba(0, 210, 255, 0.14);
+        color: #00d2ff;
+        font-weight: 700;
+        font-size: 0.9rem;
+        cursor: pointer;
+      }
+      button:active { transform: scale(0.97); }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <div class="icon" aria-hidden="true">📡</div>
+      <h1>ไม่มีการเชื่อมต่ออินเทอร์เน็ต</h1>
+      <p>ไม่สามารถโหลดหน้าเว็บได้ในขณะนี้ กรุณาตรวจสอบสัญญาณเน็ตแล้วลองกดรีโหลดอีกครั้ง</p>
+      <button type="button" onclick="window.location.reload()">🔄 รีโหลดหน้า</button>
+    </main>
+  </body>
+</html>`;
 
 // 1. Install Event - Cache Core Assets
 self.addEventListener("install", (event) => {
@@ -18,7 +85,12 @@ self.addEventListener("install", (event) => {
           console.warn("[SW] Cache addAll warning:", err);
         });
       })
-      .then(() => self.skipWaiting()),
+      .then(() => {
+        // Activate immediately only on first-time install; otherwise wait for user/reload
+        if (!self.registration.active) {
+          return self.skipWaiting();
+        }
+      }),
   );
 });
 
@@ -38,36 +110,87 @@ self.addEventListener("activate", (event) => {
   );
 });
 
-// 3. Fetch Event - Stale-While-Revalidate for Assets, Network-first for Navigations
+// 3. Fetch Event - Same-Origin Strategies Only
 self.addEventListener("fetch", (event) => {
   const { request } = event;
 
-  // Don't intercept API calls, Firebase, or external requests
+  if (request.method !== "GET") {
+    return;
+  }
+
+  let url;
+  try {
+    url = new URL(request.url);
+  } catch {
+    return;
+  }
+
+  // Only intercept same-origin requests (skip Firestore, Auth, Fonts, external CDNs)
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Skip API routes, HMR, and the service worker script itself
   if (
-    request.url.includes("/api/") ||
-    request.url.includes("firestore.googleapis.com") ||
-    request.url.includes("identitytoolkit.googleapis.com") ||
-    request.method !== "GET"
+    url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/_next/webpack-hmr") ||
+    url.pathname === "/sw.js"
   ) {
     return;
   }
 
-  // Handle navigation requests (HTML): Network first, fallback to cache
+  // Navigation requests (HTML): Network-first, fallback to cache or offline page
   if (request.mode === "navigate") {
     event.respondWith(
-      fetch(request).catch(() => {
-        return caches.match("/");
+      fetch(request).catch(async () => {
+        const cachedPage = await caches.match(request);
+        if (cachedPage) return cachedPage;
+        const cachedHome = await caches.match("/");
+        if (cachedHome) return cachedHome;
+        return new Response(OFFLINE_FALLBACK_HTML, {
+          status: 503,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
       }),
     );
     return;
   }
 
-  // Handle static assets: Cache first, update in background
+  // Next.js hashed static assets: Cache-first
+  if (url.pathname.startsWith("/_next/static/")) {
+    event.respondWith(
+      caches.match(request).then((cachedResponse) => {
+        if (cachedResponse) {
+          return cachedResponse;
+        }
+        return fetch(request).then((networkResponse) => {
+          if (
+            networkResponse &&
+            networkResponse.status === 200 &&
+            networkResponse.type === "basic"
+          ) {
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put(request, responseClone);
+            });
+          }
+          return networkResponse;
+        });
+      }),
+    );
+    return;
+  }
+
+  // Other same-origin static assets: Stale-While-Revalidate
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       const fetchPromise = fetch(request)
         .then((networkResponse) => {
-          if (networkResponse && networkResponse.status === 200) {
+          if (
+            networkResponse &&
+            networkResponse.ok &&
+            networkResponse.type === "basic"
+          ) {
             const responseClone = networkResponse.clone();
             caches.open(CACHE_NAME).then((cache) => {
               cache.put(request, responseClone);
@@ -143,9 +266,11 @@ self.addEventListener("notificationclick", (event) => {
   );
 });
 
-// 6. Message Event - Show local notification dispatched from client
+// 6. Message Event - Handle client commands (notifications, update, cache clear)
 self.addEventListener("message", (event) => {
-  if (event.data && event.data.type === "SHOW_NOTIFICATION") {
+  if (!event.data) return;
+
+  if (event.data.type === "SHOW_NOTIFICATION") {
     const { title, options } = event.data;
     self.registration.showNotification(title, {
       icon: "/icon-192.png",
@@ -153,6 +278,18 @@ self.addEventListener("message", (event) => {
       vibrate: [200, 100, 200],
       ...options,
     });
+  } else if (event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  } else if (event.data.type === "CLEAR_CACHE") {
+    event.waitUntil(
+      caches
+        .keys()
+        .then((keys) => Promise.all(keys.map((key) => caches.delete(key))))
+        .then(() => {
+          if (event.ports && event.ports[0]) {
+            event.ports[0].postMessage({ cleared: true });
+          }
+        }),
+    );
   }
 });
-

@@ -21,12 +21,19 @@
 }
 
 /* Custom base resets */
+html {
+  background-color: var(--color-bg-darker);
+  scroll-padding-top: calc(1rem + var(--safe-top));
+  scroll-padding-bottom: calc(5.5rem + var(--safe-bottom));
+}
+
 body {
   background-color: var(--color-bg-darker);
   color: #ffffff;
   font-family: var(--font-tech);
-  min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
   /* Retro Grid Backdrop */
   background-image:
     linear-gradient(rgba(18, 18, 26, 0.6) 1px, transparent 1px),
@@ -96,6 +103,13 @@ body {
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-border-light: rgba(255, 255, 255, 0.2);
   --glass-blur: blur(20px);
+
+  /* Safe Area & Bottom Nav Clearance Tokens */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --bottom-nav-clearance: calc(5.25rem + var(--safe-bottom));
 }
 
 /* iOS Floating Glass Bar & Header */
@@ -125,20 +139,40 @@ body {
 
 /* Safe Area Insets for Mobile / PWA / iPhone Notch & Home Indicator */
 .pb-safe {
-  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  padding-bottom: max(1rem, var(--safe-bottom));
 }
 
 .pt-safe {
-  padding-top: max(0.5rem, env(safe-area-inset-top));
+  padding-top: max(0.5rem, var(--safe-top));
 }
 
 .mb-safe {
-  margin-bottom: max(1rem, env(safe-area-inset-bottom));
+  margin-bottom: max(1rem, var(--safe-bottom));
+}
+
+.px-safe {
+  padding-left: max(0.75rem, var(--safe-left));
+  padding-right: max(0.75rem, var(--safe-right));
+}
+
+/* Native WebApp feel in Standalone PWA mode */
+@media (display-mode: standalone) {
+  html,
+  body {
+    overscroll-behavior-y: none;
+  }
 }
 
 /* iOS Touch optimization */
 @media (hover: none) and (pointer: coarse) {
   * {
     -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+    -webkit-touch-callout: none;
   }
 }

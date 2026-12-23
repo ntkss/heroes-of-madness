@@ -277,11 +277,16 @@
 }
 
 .lightboxOverlay {
-  @apply fixed inset-0 z-[200] bg-black/90 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6;
+  @apply fixed inset-0 z-[200] bg-black/90 backdrop-blur-sm flex items-center justify-center;
+  padding: max(0.75rem, env(safe-area-inset-top, 0px))
+    max(0.75rem, env(safe-area-inset-right, 0px))
+    max(0.75rem, env(safe-area-inset-bottom, 0px))
+    max(0.75rem, env(safe-area-inset-left, 0px));
+  overscroll-behavior: contain;
 }
 
 .lightboxContent {
-  @apply bg-slate-950 border-2 border-neon-yellow/80 max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-[0_0_40px_rgba(255,210,0,0.25)];
+  @apply bg-slate-950 border-2 border-neon-yellow/80 max-w-4xl w-full max-h-[90dvh] flex flex-col overflow-hidden shadow-[0_0_40px_rgba(255,210,0,0.25)];
 }
 
 .lightboxHeader {
@@ -301,7 +306,7 @@
 }
 
 .lightboxImg {
-  @apply max-w-full max-h-[78vh] w-auto h-auto object-contain border border-slate-800;
+  @apply max-w-full max-h-[75dvh] w-auto h-auto object-contain border border-slate-800;
 }
 
 .deleteBtn {

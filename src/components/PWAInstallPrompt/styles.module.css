@@ -1,16 +1,53 @@
 @reference "../../app/globals.css";
 
+.wrapper {
+  @apply flex flex-col gap-2.5;
+}
+
+.statusRow {
+  @apply flex flex-wrap items-center gap-2;
+}
+
+.modeBadge {
+  @apply inline-flex items-center gap-1.5 font-sans text-[10px] font-semibold px-2.5 py-1 rounded-full border select-none;
+}
+
+.modeBadgeStandalone {
+  @apply bg-emerald-950/70 text-emerald-300 border-emerald-500/50;
+}
+
+.modeBadgeBrowser {
+  @apply bg-slate-900/80 text-slate-300 border-slate-700;
+}
+
 .container {
   @apply flex flex-wrap items-center gap-2 select-none;
 }
 
 .actionBtn {
-  @apply font-pixel text-[8px] sm:text-[9px] uppercase px-2.5 py-1.5 rounded transition-all duration-150 flex items-center gap-1.5 cursor-pointer font-bold border;
+  @apply font-pixel text-[8px] sm:text-[9px] uppercase px-3 py-2 min-h-[40px] sm:min-h-[36px] rounded transition-all duration-150 flex items-center gap-1.5 cursor-pointer font-bold border disabled:opacity-60 disabled:cursor-not-allowed;
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+@media (pointer: coarse) {
+  .actionBtn {
+    min-height: 44px;
+  }
 }
 
 .installBtn {
   @apply bg-cyan-950/80 hover:bg-cyan-900/90 text-cyan-300 border-cyan-500/60;
   box-shadow: 0 0 10px rgba(6, 182, 212, 0.25);
+}
+
+.updateBtn {
+  @apply bg-yellow-950/85 hover:bg-yellow-900/90 text-yellow-300 border-yellow-400/80;
+  box-shadow: 0 0 12px rgba(255, 210, 0, 0.35);
+}
+
+.reloadBtn {
+  @apply bg-slate-900/90 hover:bg-slate-800 text-slate-200 border-slate-600/80;
 }
 
 .notifyBtnActive {
@@ -42,11 +79,20 @@
 
 /* Modal styles for iOS Guide */
 .modalOverlay {
-  @apply fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4;
+  @apply fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center;
+  padding: max(1rem, env(safe-area-inset-top, 0px))
+    max(1rem, env(safe-area-inset-right, 0px))
+    max(1rem, env(safe-area-inset-bottom, 0px))
+    max(1rem, env(safe-area-inset-left, 0px));
+  overscroll-behavior: contain;
 }
 
 .modalCard {
-  @apply bg-slate-950 border-2 border-cyan-500/80 rounded-lg p-5 max-w-sm w-full relative;
+  @apply bg-slate-950 border-2 border-cyan-500/80 rounded-lg p-5 max-w-sm w-full relative overflow-y-auto;
+  max-height: calc(
+    100dvh - 2rem - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+  );
   box-shadow:
     0 0 30px rgba(6, 182, 212, 0.4),
     inset 0 0 15px rgba(6, 182, 212, 0.15);
@@ -61,7 +107,7 @@
 }
 
 .closeBtn {
-  @apply font-pixel text-xs text-slate-500 hover:text-white px-2 py-1 cursor-pointer;
+  @apply font-pixel text-xs text-slate-500 hover:text-white min-w-[40px] min-h-[40px] flex items-center justify-center cursor-pointer;
 }
 
 .stepList {
@@ -89,5 +135,5 @@
 }
 
 .confirmBtn {
-  @apply font-pixel text-[9px] bg-cyan-400 hover:bg-cyan-300 text-black px-4 py-2 rounded font-bold uppercase cursor-pointer transition-all;
+  @apply font-pixel text-[9px] bg-cyan-400 hover:bg-cyan-300 text-black px-4 py-2 min-h-[40px] rounded font-bold uppercase cursor-pointer transition-all;
 }

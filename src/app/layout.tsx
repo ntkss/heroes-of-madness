@@ -67,7 +67,9 @@ export const metadata: Metadata = {
 };
 
 import { AuthProvider } from "@/utils/AuthContext";
+import { PWAProvider } from "@/utils/PWAContext";
 import GlassNavbar from "@/components/GlassNavbar";
+import PWAControls from "@/components/PWAControls";
 
 export default function RootLayout({
   children,
@@ -79,13 +81,20 @@ export default function RootLayout({
       lang="en"
       className={`${teko.variable} ${pressStart.variable} ${orbitron.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        <AuthProvider>
-          <div className="min-h-full flex flex-col pb-[calc(4.75rem+env(safe-area-inset-bottom,0px)*0.35)] md:pb-20">
-            {children}
-            <GlassNavbar />
-          </div>
-        </AuthProvider>
+      <body className="min-h-dvh flex flex-col">
+        <PWAProvider>
+          <AuthProvider>
+            <div
+              aria-hidden="true"
+              className="fixed top-0 inset-x-0 z-[110] h-[env(safe-area-inset-top,0px)] bg-[#050508]/90 backdrop-blur-md pointer-events-none exclude-from-capture"
+            />
+            <div className="min-h-dvh flex flex-col pb-[calc(5.25rem+env(safe-area-inset-bottom,0px))] md:pb-24">
+              {children}
+              <GlassNavbar />
+              <PWAControls />
+            </div>
+          </AuthProvider>
+        </PWAProvider>
       </body>
     </html>
   );

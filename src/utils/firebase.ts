@@ -26,6 +26,8 @@ import {
 import {
   getAuth,
   signInWithPopup,
+  signInWithRedirect,
+  getRedirectResult,
   GoogleAuthProvider,
   signOut,
   Auth,
@@ -2621,10 +2623,53 @@ export interface DbUser {
   updatedAt: number;
 }
 
+function isIOSStandalonePWA(): boolean {
+  if (typeof window === "undefined") return false;
+  const userAgent = window.navigator.userAgent.toLowerCase();
+  const isIOS =
+    /iphone|ipad|ipod/.test(userAgent) ||
+    (window.navigator.platform === "MacIntel" &&
+      window.navigator.maxTouchPoints > 1);
+  const isStandalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone ===
+      true;
+  return isIOS && isStandalone;
+}
+
 export async function signInWithGoogle() {
   if (!auth) return null;
   const provider = new GoogleAuthProvider();
-  return signInWithPopup(auth, provider);
+
+  if (isIOSStandalonePWA()) {
+    return signInWithRedirect(auth, provider);
+  }
+
+  try {
+    return await signInWithPopup(auth, provider);
+  } catch (err: unknown) {
+    const code =
+      typeof err === "object" && err !== null && "code" in err
+        ? String((err as { code?: unknown }).code)
+        : "";
+    if (
+      code === "auth/popup-blocked" ||
+      code === "auth/operation-not-supported-in-this-environment"
+    ) {
+      return signInWithRedirect(auth, provider);
+    }
+    throw err;
+  }
+}
+
+export async function handleGoogleRedirectResult() {
+  if (!auth) return null;
+  try {
+    return await getRedirectResult(auth);
+  } catch (err) {
+    console.warn("Google redirect sign-in result error:", err);
+    return null;
+  }
 }
 
 export async function signOutUser() {

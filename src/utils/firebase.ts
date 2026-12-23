@@ -2623,27 +2623,9 @@ export interface DbUser {
   updatedAt: number;
 }
 
-function isIOSStandalonePWA(): boolean {
-  if (typeof window === "undefined") return false;
-  const userAgent = window.navigator.userAgent.toLowerCase();
-  const isIOS =
-    /iphone|ipad|ipod/.test(userAgent) ||
-    (window.navigator.platform === "MacIntel" &&
-      window.navigator.maxTouchPoints > 1);
-  const isStandalone =
-    window.matchMedia("(display-mode: standalone)").matches ||
-    (window.navigator as unknown as { standalone?: boolean }).standalone ===
-      true;
-  return isIOS && isStandalone;
-}
-
 export async function signInWithGoogle() {
   if (!auth) return null;
   const provider = new GoogleAuthProvider();
-
-  if (isIOSStandalonePWA()) {
-    return signInWithRedirect(auth, provider);
-  }
 
   try {
     return await signInWithPopup(auth, provider);
@@ -2652,9 +2634,16 @@ export async function signInWithGoogle() {
       typeof err === "object" && err !== null && "code" in err
         ? String((err as { code?: unknown }).code)
         : "";
+    const isSameOriginAuth =
+      typeof window !== "undefined" &&
+      auth.config.authDomain === window.location.host;
+
+    // Only fall back to redirect when authDomain is same-origin; cross-origin
+    // redirect breaks under iOS Safari/PWA ITP third-party storage partitioning.
     if (
-      code === "auth/popup-blocked" ||
-      code === "auth/operation-not-supported-in-this-environment"
+      isSameOriginAuth &&
+      (code === "auth/popup-blocked" ||
+        code === "auth/operation-not-supported-in-this-environment")
     ) {
       return signInWithRedirect(auth, provider);
     }

@@ -130,9 +130,10 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Skip API routes, HMR, and the service worker script itself
+  // Skip API routes, Firebase auth handlers, HMR, and the service worker script itself
   if (
     url.pathname.startsWith("/api/") ||
+    url.pathname.startsWith("/__/auth/") ||
     url.pathname.startsWith("/_next/webpack-hmr") ||
     url.pathname === "/sw.js"
   ) {

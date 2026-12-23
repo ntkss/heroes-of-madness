@@ -1,7 +1,7 @@
 @reference "../../app/globals.css";
 
 .crtScreen {
-  @apply relative overflow-hidden min-h-screen flex flex-col transition-all duration-500;
+  @apply relative overflow-hidden min-h-dvh flex flex-col transition-all duration-500;
 }
 
 .crtScreenOn {
@@ -81,6 +81,19 @@
 
 .shakeScreen {
   animation: shake 0.4s ease-out;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .crtFlicker {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crtFlicker,
+  .crtScanlines {
+    animation: none;
+  }
 }
 
 @keyframes shake {

@@ -1,5 +1,5 @@
 .forumsPage {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: #08090f;
   background-image: radial-gradient(
     circle at 50% 0%,
@@ -15,13 +15,18 @@
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0.75rem 0.5rem;
+  width: 100%;
+  padding: calc(0.75rem + env(safe-area-inset-top, 0px))
+    max(4rem, calc(env(safe-area-inset-right, 0px) + 4rem)) 0.75rem
+    max(0.5rem, env(safe-area-inset-left, 0px));
   font-family: var(--font-tech);
 }
 
 @media (min-width: 640px) {
   .container {
-    padding: 1.5rem;
+    padding: calc(1.5rem + env(safe-area-inset-top, 0px))
+      max(4.5rem, calc(env(safe-area-inset-right, 0px) + 4.5rem)) 1.5rem
+      max(1.5rem, env(safe-area-inset-left, 0px));
   }
 }
 

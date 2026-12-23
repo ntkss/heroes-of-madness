@@ -8,6 +8,7 @@ import {
   checkBootstrapExists,
   bootstrapFirstAdmin,
   isFirebaseConfigured,
+  handleGoogleRedirectResult,
 } from "./firebase";
 
 interface AuthContextType {
@@ -58,6 +59,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!isFirebaseConfigured || !auth) {
       return;
     }
+
+    // Complete redirect-based Google sign-in (used on iOS standalone PWA or blocked popups)
+    void handleGoogleRedirectResult();
 
     // Check if bootstrap exists once initially
     setTimeout(() => {
